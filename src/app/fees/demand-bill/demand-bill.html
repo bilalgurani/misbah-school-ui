@@ -1,0 +1,118 @@
+<div class="page-container">
+  <div class="page-header no-print">
+    <h2>Fee Demand Bills</h2>
+    <div class="header-actions">
+      <a routerLink="/fees/dues" class="btn-secondary">Pending fees</a>
+      @if (billsWithDues().length > 0) {
+        <button type="button" class="btn-primary" (click)="print()">Print all</button>
+      }
+    </div>
+  </div>
+
+  <div class="card no-print">
+    <div class="card-body filter-row">
+      <div class="form-group">
+        <label for="bill-class">Class</label>
+        <select id="bill-class" class="form-input" [ngModel]="sectionId()" (ngModelChange)="onSection($event)">
+          <option [ngValue]="null">Select a class</option>
+          @for (s of sections(); track s.id) {
+            <option [ngValue]="s.id">{{ s.displayName }}</option>
+          }
+        </select>
+      </div>
+      <button type="button" class="btn-primary" (click)="load()" [disabled]="loading() || (!sectionId() && !studentId())">Show bills</button>
+    </div>
+    <p class="hint">A demand bill lists what a student still owes: each installment with its due date, discount, fine and balance. Only students with dues get a bill.</p>
+  </div>
+
+  <div class="card no-print">
+    <h3 class="card-title">Add a late fine</h3>
+    <div class="card-body">
+      <p class="hint">Adds a fine to every student who still owes on an overdue installment. Students who already have a late fine for it are skipped,
+        so it is safe to press once per installment. You can remove an individual fine from the student's fee page.</p>
+      <div class="fine-row">
+        <div class="form-group">
+          <label for="fine-inst">Overdue installment</label>
+          <select id="fine-inst" class="form-input" [ngModel]="fineInstallmentId()" (ngModelChange)="fineInstallmentId.set($event)">
+            <option [ngValue]="null">Choose</option>
+            @for (i of overdueInstallments(); track i.id) {
+              <option [ngValue]="i.id">{{ i.classLevelName }} - {{ i.name }} (due {{ i.dueDate | date: 'dd MMM yyyy' }})</option>
+            }
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="fine-mode">Fine type</label>
+          <select id="fine-mode" class="form-input" [ngModel]="fineMode()" (ngModelChange)="fineMode.set($event)">
+            <option value="FLAT">Flat amount per student</option>
+            <option value="PERCENT">Percent of what is still owed</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="fine-value">{{ fineMode() === 'FLAT' ? 'Amount' : 'Percent' }}</label>
+          <input id="fine-value" type="number" min="0.01" step="0.01" class="form-input" [ngModel]="fineValue()" (ngModelChange)="fineValue.set($event)">
+        </div>
+        <div class="form-group">
+          <label for="fine-reason">Reason</label>
+          <input id="fine-reason" type="text" maxlength="200" class="form-input" [ngModel]="fineReason()" (ngModelChange)="fineReason.set($event)">
+        </div>
+        <button type="button" class="btn-primary" (click)="askFine()" [disabled]="isSaving()">Add fine</button>
+      </div>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="loader-container no-print"><app-loader message="Preparing bills..."></app-loader></div>
+  } @else if (loaded()) {
+    @if (billsWithDues().length === 0) {
+      <p class="empty-block no-print">No pending fees. Nothing to bill.</p>
+    }
+    <div class="bills">
+      @for (b of billsWithDues(); track b.studentId) {
+        <article class="bill" aria-label="Fee demand bill">
+          <header>
+            <h1>{{ b.schoolName }}</h1>
+            <p class="title">Fee Demand Bill</p>
+          </header>
+          <div class="meta">
+            <div><span>Student</span><strong>{{ b.studentName }}</strong></div>
+            <div><span>Class</span><strong>{{ b.className }}</strong></div>
+            <div><span>Father</span><strong>{{ b.fatherName || '-' }}</strong></div>
+            <div><span>Academic year</span><strong>{{ b.academicYear }}</strong></div>
+            <div><span>Bill date</span><strong>{{ b.billDate | date: 'dd MMM yyyy' }}</strong></div>
+          </div>
+          <table>
+            <thead>
+              <tr><th>Installment</th><th>Due date</th><th class="num">Fee</th><th class="num">Discount</th><th class="num">Fine</th><th class="num">Paid</th><th class="num">Balance</th></tr>
+            </thead>
+            <tbody>
+              @for (l of b.lines; track l.installmentName) {
+                <tr [class.overdue]="l.overdue">
+                  <td>{{ l.installmentName }}</td>
+                  <td>{{ l.dueDate | date: 'dd MMM yyyy' }}@if (l.overdue) { <small> (overdue)</small> }</td>
+                  <td class="num">{{ l.baseAmount | inr }}</td>
+                  <td class="num">{{ l.discount > 0 ? (l.discount | inr) : '-' }}</td>
+                  <td class="num">{{ l.fine > 0 ? (l.fine | inr) : '-' }}</td>
+                  <td class="num">{{ l.paid > 0 ? (l.paid | inr) : '-' }}</td>
+                  <td class="num"><strong>{{ l.balance | inr }}</strong></td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr><td colspan="6">Total payable</td><td class="num"><strong>{{ b.totalBalance | inr }}</strong></td></tr>
+              @if (b.totalOverdue > 0) {
+                <tr class="overdue"><td colspan="6">Of which overdue</td><td class="num">{{ b.totalOverdue | inr }}</td></tr>
+              }
+            </tfoot>
+          </table>
+          <p class="note">Please pay the above amount at the school office at the earliest. Ignore this bill if already paid.</p>
+        </article>
+      }
+    </div>
+  }
+</div>
+
+@if (confirmFine()) {
+  <app-confirm-dialog title="Add late fine" tone="primary" confirmLabel="Add fine" [busy]="isSaving()"
+    message="This adds the fine to every student who still owes on the chosen installment. Continue?"
+    (confirmed)="applyFine()" (cancelled)="confirmFine.set(false)"></app-confirm-dialog>
+}

@@ -1,0 +1,127 @@
+@use '../../shared/styles/parts' as p;
+
+@include p.layout;
+@include p.buttons;
+@include p.form;
+@include p.modal;
+
+.hint {
+  margin: 0 1rem 1rem;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.modal-body .hint {
+  margin: 0 0 0.5rem;
+}
+
+.create-row,
+.pay-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+
+  .form-group {
+    flex: 0 1 220px;
+  }
+}
+
+.head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+
+  .run-title {
+    margin: 0;
+  }
+
+  .meta {
+    margin: 0.25rem 0 0;
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+}
+
+.badge {
+  margin-left: 0.4rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: var(--radius);
+  background: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+
+  &.final {
+    background: color-mix(in oklch, var(--success) 15%, transparent);
+    color: var(--success);
+  }
+}
+
+.table-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+
+  th,
+  td {
+    padding: 0.6rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  th {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+    background: var(--muted);
+  }
+
+  .num {
+    text-align: right;
+  }
+
+  .chk {
+    width: 2.5rem;
+  }
+
+  small {
+    display: block;
+    color: var(--muted-foreground);
+  }
+
+  .empty {
+    text-align: center;
+    color: var(--muted-foreground);
+    padding: 2rem;
+  }
+
+  .paid {
+    color: var(--success);
+    font-weight: 600;
+  }
+
+  .pending {
+    color: var(--muted-foreground);
+  }
+}
+
+.row-actions {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}

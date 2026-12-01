@@ -88,6 +88,19 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: 'All Teachers', path: '/teachers', role: 'ADMIN', match: ['/teachers/add', '/teachers/add-many', '/teachers/edit'] },
       { label: 'Leave Requests', path: '/leave/requests', role: 'ADMIN' },
+      { label: 'Monthly Payroll', path: '/payroll', role: 'ADMIN', match: ['/payroll/payslips'] },
+      { label: 'Staff Salaries', path: '/payroll/staff', role: 'ADMIN' },
+    ],
+  },
+  {
+    id: 'frontdesk',
+    label: 'Front Desk',
+    icon: ICON.admin,
+    items: [
+      { label: 'Admissions', path: '/admission', role: 'ADMIN' },
+      { label: 'Visitor Book', path: '/front-desk/visitors', role: 'ADMIN' },
+      { label: 'Phone Call Log', path: '/front-desk/calls', role: 'ADMIN' },
+      { label: 'Stock', path: '/stock', role: 'ADMIN' },
     ],
   },
   {
@@ -109,6 +122,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: 'Collect Fee', path: '/fees/collect', role: 'ADMIN', match: ['/fees/receipt'] },
       { label: 'Pending Fees', path: '/fees/dues', role: 'ADMIN' },
+      { label: 'Demand Bills & Fines', path: '/fees/demand-bill', role: 'ADMIN' },
       { label: 'Income & Expenses', path: '/financials', role: 'ADMIN' },
     ],
   },

@@ -32,10 +32,66 @@ export interface StudentInstallmentStatus {
   installmentId: number;
   name: string;
   amount: number;
+  baseAmount: number;
+  discount: number;
+  fine: number;
   dueDate: string;
   paid: number;
   balance: number;
   overdue: boolean;
+}
+
+export interface FeeAdjustment {
+  id: number;
+  installmentId: number;
+  installmentName: string;
+  kind: 'DISCOUNT' | 'FINE';
+  amount: number;
+  reason: string;
+  source: 'MANUAL' | 'LATE_FINE';
+  createdOn: string;
+  createdBy: string | null;
+}
+
+export interface AdjustmentRequest {
+  studentId: number;
+  installmentId: number;
+  kind: 'DISCOUNT' | 'FINE';
+  amount: number | null;
+  percent: number | null;
+  reason: string;
+}
+
+export interface LateFineRequest {
+  installmentId: number;
+  mode: 'FLAT' | 'PERCENT';
+  value: number;
+  reason: string | null;
+}
+
+export interface DemandLine {
+  installmentName: string;
+  dueDate: string;
+  baseAmount: number;
+  discount: number;
+  fine: number;
+  paid: number;
+  balance: number;
+  overdue: boolean;
+}
+
+export interface DemandBill {
+  studentId: number;
+  studentName: string;
+  className: string;
+  fatherName: string | null;
+  mobileNo: string | null;
+  academicYear: string;
+  schoolName: string;
+  billDate: string;
+  lines: DemandLine[];
+  totalBalance: number;
+  totalOverdue: number;
 }
 
 export interface FeePaymentRow {
@@ -165,6 +221,29 @@ export class FeeService {
 
   getSummary(): Observable<FeeSummary> {
     return this.http.get<FeeSummary>(`${this.baseUrl}/summary`);
+  }
+
+  getAdjustments(studentId: number): Observable<FeeAdjustment[]> {
+    return this.http.get<FeeAdjustment[]>(`${this.baseUrl}/students/${studentId}/adjustments`);
+  }
+
+  addAdjustment(request: AdjustmentRequest): Observable<FeeAdjustment> {
+    return this.http.post<FeeAdjustment>(`${this.baseUrl}/adjustments`, request);
+  }
+
+  voidAdjustment(id: number, reason: string): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/adjustments/${id}/void`, { reason });
+  }
+
+  applyLateFine(request: LateFineRequest): Observable<{ students: number; total: number }> {
+    return this.http.post<{ students: number; total: number }>(`${this.baseUrl}/late-fine`, request);
+  }
+
+  getDemandBills(studentId: number | null, classSectionId: number | null): Observable<DemandBill[]> {
+    let params = new HttpParams();
+    if (studentId) params = params.set('studentId', studentId);
+    if (classSectionId) params = params.set('classSectionId', classSectionId);
+    return this.http.get<DemandBill[]>(`${this.baseUrl}/demand-bills`, { params });
   }
 
   getCollectionTrend(): Observable<CollectionTrendPoint[]> {

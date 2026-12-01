@@ -54,6 +54,51 @@ export class Help {
       ],
     },
     {
+      title: 'Add a discount or late fine',
+      adminOnly: true,
+      steps: [
+        'Open Collect Fee and search for the student. Under "Discounts and fines" press + Discount or + Fine, choose the installment, enter an amount or a percentage, and give a reason.',
+        'For a late fine on a whole class, open Demand Bills & Fines, choose the overdue installment and add the fine once. Students who already paid are skipped.',
+        'Press Remove next to any entry to undo it (a reason is required).',
+      ],
+    },
+    {
+      title: 'Print a fee demand bill',
+      adminOnly: true,
+      steps: [
+        'Open Demand Bills & Fines, choose a class and press Show bills, then Print all.',
+        'From a student\'s fee page, press Demand bill to print just that student.',
+      ],
+    },
+    {
+      title: 'Run monthly payroll',
+      adminOnly: true,
+      steps: [
+        'Open Staff Salaries. Press "Add all teachers" and enter each person\'s salary. Use "Add staff" for clerks, drivers and others.',
+        'Open Monthly Payroll, choose the month and press Create payroll. Unpaid leave and absences without leave become loss of pay automatically.',
+        'Edit anyone who needs a bonus or a deduction, then press Finalise.',
+        'Mark salaries as paid and print the payslips.',
+      ],
+    },
+    {
+      title: 'Manage admissions',
+      adminOnly: true,
+      steps: [
+        'Share the online form link (Admissions > Copy online form link) with parents. Their applications appear in Admissions.',
+        'Use + Add enquiry for walk-in or phone enquiries.',
+        'Open an application to follow up (call or WhatsApp), set its status and follow-up date, and press Admit to add the child to a class.',
+      ],
+    },
+    {
+      title: 'Visitor book, call log and stock',
+      adminOnly: true,
+      steps: [
+        'Visitor Book: check visitors in, then press Mark out when they leave.',
+        'Phone Call Log: log calls and set a follow-up date. Calls with a pending follow-up are listed at the top.',
+        'Stock: add items, then record Stock in (purchases) and Stock out (issued). Items at or below their minimum are marked Low.',
+      ],
+    },
+    {
       title: 'View the timetable',
       steps: [
         'Open Timetable. Choose a class to see its week, or the Teacher tab to see one teacher\'s week.',

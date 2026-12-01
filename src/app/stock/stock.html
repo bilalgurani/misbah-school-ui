@@ -1,0 +1,125 @@
+<div class="page-container">
+  <div class="page-header">
+    <h2>Stock</h2>
+    <div class="header-actions">
+      <button type="button" class="btn-primary" (click)="addItem()">+ Add item</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-body filters">
+      <input type="search" class="form-input" placeholder="Search items" [ngModel]="search()" (ngModelChange)="search.set($event)" aria-label="Search items">
+      <label class="check-row"><input type="checkbox" [checked]="lowOnly()" (change)="lowOnly.set(!lowOnly())"> Low stock only ({{ lowCount() }})</label>
+    </div>
+
+    @if (loading()) {
+      <div class="loader-container"><app-loader message="Loading..."></app-loader></div>
+    } @else {
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead><tr><th>Item</th><th>Category</th><th class="num">In stock</th><th class="num">Minimum</th><th></th></tr></thead>
+          <tbody>
+            @for (i of shown(); track i.id) {
+              <tr [class.inactive]="!i.active">
+                <td><strong>{{ i.name }}</strong>@if (i.low) { <span class="low">Low</span> }@if (!i.active) { <small>Inactive</small> }</td>
+                <td>{{ i.category || '-' }}</td>
+                <td class="num"><strong>{{ i.onHand }}</strong> {{ i.unit }}</td>
+                <td class="num">{{ i.minLevel > 0 ? i.minLevel : '-' }}</td>
+                <td class="row-actions">
+                  <button type="button" class="btn-primary btn-sm" (click)="openMove(i, 'IN')">Stock in</button>
+                  <button type="button" class="btn-secondary btn-sm" (click)="openMove(i, 'OUT')">Stock out</button>
+                  <button type="button" class="btn-secondary btn-sm" (click)="showHistory(i)">History</button>
+                  <button type="button" class="btn-secondary btn-sm" (click)="editItem(i)">Edit</button>
+                  <button type="button" class="btn-secondary btn-sm" (click)="deleting.set(i)">Delete</button>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5" class="empty">No items. Use "Add item" to start (for example Notebooks, Chalk, Uniforms).</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h3 class="card-title">{{ historyItem() ? 'History: ' + historyItem()!.name : 'Recent stock movements' }}</h3>
+      @if (historyItem()) { <button type="button" class="btn-secondary btn-sm" (click)="showHistory(null)">Show all</button> }
+    </div>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead><tr><th>Date</th><th>Item</th><th>Type</th><th class="num">Quantity</th><th>Supplier / issued to</th><th>Note</th></tr></thead>
+        <tbody>
+          @for (m of movements(); track m.id) {
+            <tr>
+              <td>{{ m.moveDate | date: 'dd MMM yyyy' }}</td>
+              <td>{{ m.itemName }}</td>
+              <td><span class="kind" [class.in]="m.kind === 'IN'">{{ m.kind === 'IN' ? 'In' : 'Out' }}</span></td>
+              <td class="num">{{ m.kind === 'IN' ? '+' : '-' }}{{ m.quantity }} {{ m.unit }}</td>
+              <td>{{ m.party || '-' }}</td>
+              <td>{{ m.note || '-' }}@if (m.unitPrice) { <small>@ {{ m.unitPrice }} each</small> }</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6" class="empty">No movements yet.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+@if (itemDraft(); as d) {
+  <div class="modal-backdrop" (click)="itemDraft.set(null)">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="item-title" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 id="item-title">{{ d.id ? 'Edit item' : 'Add item' }}</h3>
+        <button type="button" class="close-btn" (click)="itemDraft.set(null)" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group"><label for="i-name">Name</label><input id="i-name" class="form-input" maxlength="150" [ngModel]="d.name" (ngModelChange)="patchItem({ name: $event })"></div>
+        <div class="form-group"><label for="i-cat">Category</label><input id="i-cat" class="form-input" maxlength="80" placeholder="Stationery, Uniform, Lab..." [ngModel]="d.category" (ngModelChange)="patchItem({ category: $event })"></div>
+        <div class="two">
+          <div class="form-group"><label for="i-unit">Unit</label><input id="i-unit" class="form-input" maxlength="20" placeholder="pcs, box, kg" [ngModel]="d.unit" (ngModelChange)="patchItem({ unit: $event })"></div>
+          <div class="form-group"><label for="i-min">Warn when stock is at or below</label><input id="i-min" type="number" min="0" class="form-input" [ngModel]="d.minLevel" (ngModelChange)="patchItem({ minLevel: $event })"></div>
+        </div>
+        <label class="check-row"><input type="checkbox" [checked]="d.active" (change)="patchItem({ active: !d.active })"> Active</label>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" (click)="itemDraft.set(null)" [disabled]="isSaving()">Cancel</button>
+        <button type="button" class="btn-primary" (click)="saveItem()" [disabled]="isSaving()">{{ isSaving() ? 'Saving...' : 'Save' }}</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (moveDraft(); as d) {
+  <div class="modal-backdrop" (click)="moveDraft.set(null)">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="move-title" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 id="move-title">{{ d.kind === 'IN' ? 'Stock in' : 'Stock out' }}: {{ d.item.name }}</h3>
+        <button type="button" class="close-btn" (click)="moveDraft.set(null)" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="hint">Now in stock: {{ d.item.onHand }} {{ d.item.unit }}</p>
+        <div class="two">
+          <div class="form-group"><label for="m-qty">Quantity ({{ d.item.unit }})</label><input id="m-qty" type="number" min="0.01" step="0.01" class="form-input" [ngModel]="d.quantity" (ngModelChange)="patchMove({ quantity: $event })"></div>
+          <div class="form-group"><label for="m-date">Date</label><input id="m-date" type="date" class="form-input" [ngModel]="d.moveDate" (ngModelChange)="patchMove({ moveDate: $event })"></div>
+        </div>
+        @if (d.kind === 'IN') {
+          <div class="form-group"><label for="m-price">Price per unit (optional)</label><input id="m-price" type="number" min="0" step="0.01" class="form-input" [ngModel]="d.unitPrice" (ngModelChange)="patchMove({ unitPrice: $event })"></div>
+        }
+        <div class="form-group"><label for="m-party">{{ d.kind === 'IN' ? 'Supplier' : 'Issued to' }}</label><input id="m-party" class="form-input" maxlength="150" [ngModel]="d.party" (ngModelChange)="patchMove({ party: $event })"></div>
+        <div class="form-group"><label for="m-note">Note</label><input id="m-note" class="form-input" maxlength="200" [ngModel]="d.note" (ngModelChange)="patchMove({ note: $event })" placeholder="Bill number, damaged, correction..."></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" (click)="moveDraft.set(null)" [disabled]="isSaving()">Cancel</button>
+        <button type="button" class="btn-primary" (click)="saveMove()" [disabled]="isSaving()">{{ isSaving() ? 'Saving...' : 'Save' }}</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (deleting(); as i) {
+  <app-confirm-dialog title="Delete item" [message]="'Delete ' + i.name + '? Items with stock records can only be marked inactive.'" (confirmed)="confirmDelete()" (cancelled)="deleting.set(null)"></app-confirm-dialog>
+}

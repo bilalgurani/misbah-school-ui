@@ -29,6 +29,8 @@ export const routes: Routes = [
     component: Login, 
     canActivate: [AuthGuards.redirectIfAuthenticatedGuard] 
   },
+  // Public admission form for parents; needs no login.
+  { path: 'apply', loadComponent: () => import('./admission/apply/apply').then(m => m.Apply) },
 
   {
     path: '',
@@ -80,6 +82,7 @@ export const routes: Routes = [
       { path: 'fees/collect', loadComponent: () => import('./fees/fee-collection/fee-collection').then(m => m.FeeCollection), canActivate: [AuthGuards.roleGuard('ADMIN')] },
       { path: 'fees/receipt/:id', loadComponent: () => import('./fees/fee-receipt/fee-receipt').then(m => m.FeeReceipt), canActivate: [AuthGuards.roleGuard('ADMIN')] },
       { path: 'fees/dues', loadComponent: () => import('./fees/fee-dues/fee-dues').then(m => m.FeeDues), canActivate: [AuthGuards.roleGuard('ADMIN')] },
+      { path: 'fees/demand-bill', loadComponent: () => import('./fees/demand-bill/demand-bill').then(m => m.DemandBillPage), canActivate: [AuthGuards.roleGuard('ADMIN')] },
       { path: 'admin/backup', loadComponent: () => import('./admin-tools/backup/backup').then(m => m.DatabaseBackup), canActivate: [AuthGuards.roleGuard('ADMIN')] },
 
       { path: 'leave/my', loadComponent: () => import('./leave/my-leave/my-leave').then(m => m.MyLeave) },
@@ -89,6 +92,15 @@ export const routes: Routes = [
       { path: 'timetable', loadComponent: () => import('./timetable/timetable-view/timetable-view').then(m => m.TimetableView) },
       { path: 'timetable/setup', loadComponent: () => import('./timetable/timetable-setup/timetable-setup').then(m => m.TimetableSetup), canActivate: [AuthGuards.roleGuard('ADMIN')] },
       { path: 'timetable/substitutions', loadComponent: () => import('./timetable/substitutions/substitutions').then(m => m.Substitutions), canActivate: [AuthGuards.roleGuard('ADMIN')] },
+
+      { path: 'payroll', loadComponent: () => import('./payroll/payroll-runs/payroll-runs').then(m => m.PayrollRuns), canActivate: [AuthGuards.roleGuard('ADMIN')] },
+      { path: 'payroll/staff', loadComponent: () => import('./payroll/payroll-staff/payroll-staff').then(m => m.PayrollStaff), canActivate: [AuthGuards.roleGuard('ADMIN')] },
+      { path: 'payroll/payslips/:id', loadComponent: () => import('./payroll/payslips/payslips').then(m => m.Payslips), canActivate: [AuthGuards.roleGuard('ADMIN')] },
+
+      { path: 'admission', loadComponent: () => import('./admission/admission-list/admission-list').then(m => m.AdmissionList), canActivate: [AuthGuards.roleGuard('ADMIN')] },
+      { path: 'front-desk/visitors', loadComponent: () => import('./front-desk/visitors/visitors').then(m => m.Visitors), canActivate: [AuthGuards.roleGuard('ADMIN')] },
+      { path: 'front-desk/calls', loadComponent: () => import('./front-desk/calls/calls').then(m => m.Calls), canActivate: [AuthGuards.roleGuard('ADMIN')] },
+      { path: 'stock', loadComponent: () => import('./stock/stock').then(m => m.Stock), canActivate: [AuthGuards.roleGuard('ADMIN')] },
 
       { path: 'exams/setup', loadComponent: () => import('./exams/exam-setup/exam-setup').then(m => m.ExamSetup), canActivate: [AuthGuards.roleGuard('ADMIN')] },
       { path: 'exams/marks', loadComponent: () => import('./exams/marks-entry/marks-entry').then(m => m.MarksEntry) },

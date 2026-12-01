@@ -81,7 +81,14 @@
               <tr>
                 <td data-label="Installment" class="fw-medium">{{ i.name }}</td>
                 <td data-label="Due Date">{{ i.dueDate | date: 'dd MMM yyyy' }}</td>
-                <td data-label="Amount" class="num">{{ i.amount | inr }}</td>
+                <td data-label="Amount" class="num">
+                  {{ i.amount | inr }}
+                  @if (i.discount > 0 || i.fine > 0) {
+                    <small class="adj-note">
+                      {{ i.baseAmount | inr }}@if (i.discount > 0) { &minus; {{ i.discount | inr }} discount }@if (i.fine > 0) { + {{ i.fine | inr }} fine }
+                    </small>
+                  }
+                </td>
                 <td data-label="Paid" class="num">{{ i.paid | inr }}</td>
                 <td data-label="Balance" class="num">{{ i.balance | inr }}</td>
                 <td data-label="Status">
@@ -151,6 +158,93 @@
               <tr>
                 <td colspan="7" class="empty-state">No fee installments are configured for this student's class.</td>
               </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head-row">
+        <h3 class="card-title">Discounts and fines</h3>
+        <div class="adj-actions">
+          <button type="button" class="btn-secondary btn-sm" (click)="openAdjust('DISCOUNT')" [disabled]="d.installments.length === 0">+ Discount</button>
+          <button type="button" class="btn-secondary btn-sm" (click)="openAdjust('FINE')" [disabled]="d.installments.length === 0">+ Fine</button>
+          <a [routerLink]="['/fees/demand-bill']" [queryParams]="{ studentId: d.studentId }" class="btn-secondary btn-sm">Demand bill</a>
+        </div>
+      </div>
+      @if (adjustOpen()) {
+        <div class="card-body adjust-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="adj-inst">Installment</label>
+              <select id="adj-inst" class="form-input" [ngModel]="adjInstallmentId()" (ngModelChange)="adjInstallmentId.set($event)">
+                @for (i of openInstallments(); track i.installmentId) {
+                  <option [ngValue]="i.installmentId">{{ i.name }} ({{ i.balance | inr }} due)</option>
+                }
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="adj-kind">Type</label>
+              <select id="adj-kind" class="form-input" [ngModel]="adjKind()" (ngModelChange)="adjKind.set($event)">
+                <option value="DISCOUNT">Discount / concession</option>
+                <option value="FINE">Fine / extra charge</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="adj-by">Enter as</label>
+              <select id="adj-by" class="form-input" [ngModel]="adjBy()" (ngModelChange)="adjBy.set($event)">
+                <option value="AMOUNT">Amount (rupees)</option>
+                <option value="PERCENT">Percent of installment</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="adj-value">{{ adjBy() === 'AMOUNT' ? 'Amount' : 'Percent' }}</label>
+              <input id="adj-value" type="number" min="0.01" step="0.01" class="form-input" [ngModel]="adjValue()" (ngModelChange)="adjValue.set($event)">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="adj-reason">Reason (required)</label>
+            <input id="adj-reason" type="text" class="form-input" maxlength="200" [ngModel]="adjReason()" (ngModelChange)="adjReason.set($event)"
+              placeholder="e.g. Sibling discount, Staff child, Late fee">
+          </div>
+          <div class="collect-actions">
+            <button type="button" class="btn-secondary" (click)="adjustOpen.set(false)" [disabled]="isSaving()">Cancel</button>
+            <button type="button" class="btn-primary" (click)="saveAdjustment()" [disabled]="isSaving()">{{ isSaving() ? 'Saving...' : 'Save' }}</button>
+          </div>
+        </div>
+      }
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr><th>Installment</th><th>Type</th><th class="num">Amount</th><th>Reason</th><th>Date</th><th></th></tr>
+          </thead>
+          <tbody>
+            @for (a of adjustments(); track a.id) {
+              <tr>
+                <td data-label="Installment">{{ a.installmentName }}</td>
+                <td data-label="Type"><span class="badge" [class.badge-success]="a.kind === 'DISCOUNT'" [class.badge-danger]="a.kind === 'FINE'">{{ a.kind === 'DISCOUNT' ? 'Discount' : 'Fine' }}</span></td>
+                <td data-label="Amount" class="num">{{ a.amount | inr }}</td>
+                <td data-label="Reason">{{ a.reason }}</td>
+                <td data-label="Date">{{ a.createdOn | date: 'dd MMM yyyy' }}</td>
+                <td class="actions"><button type="button" class="btn-secondary btn-sm" (click)="removingAdjId.set(a.id); removeAdjReason.set('')" [disabled]="isSaving()">Remove</button></td>
+              </tr>
+              @if (removingAdjId() === a.id) {
+                <tr class="collect-row">
+                  <td colspan="6">
+                    <div class="void-form">
+                      <label for="rm-adj">Why is this being removed?</label>
+                      <input id="rm-adj" type="text" class="form-input" maxlength="200" [ngModel]="removeAdjReason()" (ngModelChange)="removeAdjReason.set($event)">
+                      <div class="collect-actions">
+                        <button type="button" class="btn-secondary" (click)="removingAdjId.set(null)" [disabled]="isSaving()">Cancel</button>
+                        <button type="button" class="btn-danger" (click)="confirmRemoveAdjustment()" [disabled]="isSaving() || !removeAdjReason().trim()">Remove</button>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              }
+            } @empty {
+              <tr><td colspan="6" class="empty-state">No discounts or fines for this student.</td></tr>
             }
           </tbody>
         </table>

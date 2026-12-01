@@ -1,0 +1,108 @@
+<div class="page-container">
+  <div class="page-header">
+    <h2>Staff Salaries</h2>
+    <div class="header-actions">
+      <button type="button" class="btn-secondary" (click)="importTeachers()" [disabled]="importing()">{{ importing() ? 'Adding...' : 'Add all teachers' }}</button>
+      <button type="button" class="btn-primary" (click)="add()">+ Add staff</button>
+      <a routerLink="/payroll" class="btn-secondary">Monthly payroll</a>
+    </div>
+  </div>
+
+  <p class="intro">Enter each person's monthly salary once. Use "Add all teachers" to bring in your teachers, and "Add staff" for clerks, drivers and others.
+    Monthly payroll copies these amounts, so changing a salary here does not alter past payslips.</p>
+
+  <div class="card">
+    @if (loading()) {
+      <div class="loader-container"><app-loader message="Loading..."></app-loader></div>
+    } @else {
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr><th>Name</th><th>Designation</th><th class="num">Basic</th><th class="num">Allowances</th><th class="num">Deductions</th><th class="num">Monthly net</th><th>Status</th><th></th></tr>
+          </thead>
+          <tbody>
+            @for (e of employees(); track e.id) {
+              <tr [class.inactive]="!e.active">
+                <td data-label="Name"><strong>{{ e.name }}</strong>@if (e.teacherId) { <small class="tag">Teacher</small> }</td>
+                <td data-label="Designation">{{ e.designation || '-' }}</td>
+                <td data-label="Basic" class="num">{{ e.basic | inr }}</td>
+                <td data-label="Allowances" class="num">{{ e.allowances | inr }}</td>
+                <td data-label="Deductions" class="num">{{ e.fixedDeductions | inr }}</td>
+                <td data-label="Monthly net" class="num"><strong>{{ net(e) | inr }}</strong></td>
+                <td data-label="Status">{{ e.active ? 'Active' : 'Inactive' }}</td>
+                <td class="row-actions">
+                  <button type="button" class="btn-secondary btn-sm" (click)="edit(e)">Edit</button>
+                  <button type="button" class="btn-danger btn-sm" (click)="deleting.set(e)">Delete</button>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="8" class="empty">No staff yet. Use "Add all teachers" or "Add staff".</td></tr>
+            }
+          </tbody>
+          @if (employees().length > 0) {
+            <tfoot><tr><td colspan="5">Total monthly net (active staff)</td><td class="num"><strong>{{ monthlyTotal() | inr }}</strong></td><td colspan="2"></td></tr></tfoot>
+          }
+        </table>
+      </div>
+    }
+  </div>
+</div>
+
+@if (draft(); as d) {
+  <div class="modal-backdrop" (click)="draft.set(null)">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="emp-title" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 id="emp-title">{{ d.id ? 'Edit salary details' : 'Add staff' }}</h3>
+        <button type="button" class="close-btn" (click)="draft.set(null)" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="e-name">Name</label>
+          <input id="e-name" class="form-input" maxlength="150" [ngModel]="d.name" (ngModelChange)="patch({ name: $event })">
+        </div>
+        <div class="two">
+          <div class="form-group">
+            <label for="e-desig">Designation</label>
+            <input id="e-desig" class="form-input" maxlength="100" [ngModel]="d.designation" (ngModelChange)="patch({ designation: $event })" placeholder="Teacher, Clerk, Driver">
+          </div>
+          <div class="form-group">
+            <label for="e-mobile">Mobile</label>
+            <input id="e-mobile" class="form-input" maxlength="10" inputmode="numeric" [ngModel]="d.mobileNo" (ngModelChange)="patch({ mobileNo: $event })">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="e-join">Joining date</label>
+          <input id="e-join" type="date" class="form-input" [ngModel]="d.joiningDate" (ngModelChange)="patch({ joiningDate: $event })">
+        </div>
+        <div class="three">
+          <div class="form-group">
+            <label for="e-basic">Basic (monthly)</label>
+            <input id="e-basic" type="number" min="0" step="0.01" class="form-input" [ngModel]="d.basic" (ngModelChange)="patch({ basic: $event })">
+          </div>
+          <div class="form-group">
+            <label for="e-allow">Allowances</label>
+            <input id="e-allow" type="number" min="0" step="0.01" class="form-input" [ngModel]="d.allowances" (ngModelChange)="patch({ allowances: $event })">
+          </div>
+          <div class="form-group">
+            <label for="e-ded">Fixed deductions (PF etc.)</label>
+            <input id="e-ded" type="number" min="0" step="0.01" class="form-input" [ngModel]="d.fixedDeductions" (ngModelChange)="patch({ fixedDeductions: $event })">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="e-bank">Bank details (optional)</label>
+          <input id="e-bank" class="form-input" maxlength="200" [ngModel]="d.bankDetails" (ngModelChange)="patch({ bankDetails: $event })" placeholder="Bank, account number, IFSC">
+        </div>
+        <label class="check-row"><input type="checkbox" [checked]="d.active" (change)="patch({ active: !d.active })"> Active (included in monthly payroll)</label>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" (click)="draft.set(null)" [disabled]="isSaving()">Cancel</button>
+        <button type="button" class="btn-primary" (click)="save()" [disabled]="isSaving()">{{ isSaving() ? 'Saving...' : 'Save' }}</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (deleting(); as e) {
+  <app-confirm-dialog title="Delete staff" [message]="'Delete ' + e.name + '? If they already have payslips, mark them inactive instead.'"
+    (confirmed)="confirmDelete()" (cancelled)="deleting.set(null)"></app-confirm-dialog>
+}

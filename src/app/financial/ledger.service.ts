@@ -13,7 +13,7 @@ export interface LedgerCategories {
 
 export interface LedgerEntry {
   id: number;
-  source: 'MANUAL' | 'FEES';
+  source: 'MANUAL' | 'FEES' | 'PAYROLL';
   entryDate: string;
   type: LedgerType;
   category: string;

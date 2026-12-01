@@ -1,0 +1,57 @@
+<div class="page-container">
+  <div class="page-header">
+    <h2>Visitor Book</h2>
+    <div class="header-actions">
+      <div class="form-group date-pick">
+        <label for="v-date">Date</label>
+        <input id="v-date" type="date" class="form-input" [ngModel]="date()" (ngModelChange)="onDate($event)">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 class="card-title">Add a visitor</h3>
+    <div class="card-body">
+      <div class="grid">
+        <div class="form-group"><label for="v-name">Visitor's name</label><input id="v-name" class="form-input" maxlength="150" [ngModel]="form().visitorName" (ngModelChange)="patch({ visitorName: $event })"></div>
+        <div class="form-group"><label for="v-mobile">Mobile (optional)</label><input id="v-mobile" class="form-input" maxlength="10" inputmode="numeric" [ngModel]="form().mobileNo" (ngModelChange)="patch({ mobileNo: $event })"></div>
+        <div class="form-group"><label for="v-purpose">Purpose</label><input id="v-purpose" class="form-input" maxlength="200" placeholder="Admission enquiry, meet teacher, delivery..." [ngModel]="form().purpose" (ngModelChange)="patch({ purpose: $event })"></div>
+        <div class="form-group"><label for="v-meet">To meet</label><input id="v-meet" class="form-input" maxlength="150" [ngModel]="form().meetingWith" (ngModelChange)="patch({ meetingWith: $event })"></div>
+        <div class="form-group small"><label for="v-people">People</label><input id="v-people" type="number" min="1" max="100" class="form-input" [ngModel]="form().people" (ngModelChange)="patch({ people: $event })"></div>
+        <div class="form-group"><label for="v-notes">Notes</label><input id="v-notes" class="form-input" maxlength="300" [ngModel]="form().notes" (ngModelChange)="patch({ notes: $event })"></div>
+      </div>
+      <button type="button" class="btn-primary" (click)="add()" [disabled]="isSaving()">{{ isSaving() ? 'Saving...' : 'Check in' }}</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h3 class="card-title">Visitors on {{ date() | date: 'dd MMM yyyy' }}</h3><span class="count">{{ visitors().length }} total &middot; {{ inside() }} inside</span></div>
+    @if (loading()) {
+      <div class="loader-container"><app-loader message="Loading..."></app-loader></div>
+    } @else {
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead><tr><th>Name</th><th>Purpose</th><th>To meet</th><th>In</th><th>Out</th><th></th></tr></thead>
+          <tbody>
+            @for (v of visitors(); track v.id) {
+              <tr>
+                <td><strong>{{ v.visitorName }}</strong><small>{{ v.mobileNo }}@if (v.people > 1) { &middot; {{ v.people }} people }</small></td>
+                <td>{{ v.purpose }}@if (v.notes) { <small>{{ v.notes }}</small> }</td>
+                <td>{{ v.meetingWith || '-' }}</td>
+                <td>{{ v.inTime | date: 'shortTime' }}</td>
+                <td>@if (v.outTime) { {{ v.outTime | date: 'shortTime' }} } @else { <button type="button" class="btn-secondary btn-sm" (click)="out(v)">Mark out</button> }</td>
+                <td><button type="button" class="btn-secondary btn-sm" (click)="deleting.set(v)">Delete</button></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6" class="empty">No visitors on this date.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>
+
+@if (deleting(); as v) {
+  <app-confirm-dialog title="Delete entry" [message]="'Delete the entry for ' + v.visitorName + '?'" (confirmed)="confirmDelete()" (cancelled)="deleting.set(null)"></app-confirm-dialog>
+}

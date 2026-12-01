@@ -1,0 +1,77 @@
+<main class="apply">
+  <div class="sheet">
+    @if (loadFailed()) {
+      <h1>Admission enquiry</h1>
+      <p class="note">The form could not be loaded right now. Please try again later or contact the school.</p>
+    } @else if (info(); as i) {
+      @if (done()) {
+        <h1>{{ i.schoolName }}</h1>
+        <div class="success" role="status">
+          <h2>Thank you!</h2>
+          <p>We have received your application. The school office will contact you soon.</p>
+        </div>
+      } @else {
+        <h1>{{ i.schoolName }}</h1>
+        <p class="lead">Admission enquiry form</p>
+
+        <form (ngSubmit)="submit()" novalidate>
+          <div class="grid">
+            <label class="full">Child's full name *
+              <input name="childName" maxlength="150" autocomplete="off" [ngModel]="form().childName" (ngModelChange)="patch({ childName: $event })">
+            </label>
+            <label>Date of birth
+              <input type="date" name="dob" [ngModel]="form().dob" (ngModelChange)="patch({ dob: $event || null })">
+            </label>
+            <label>Gender
+              <select name="gender" [ngModel]="form().gender" (ngModelChange)="patch({ gender: $event })">
+                <option [ngValue]="null">Select</option>
+                <option value="M">Boy</option>
+                <option value="F">Girl</option>
+                <option value="O">Other</option>
+              </select>
+            </label>
+            <label class="full">Class applying for
+              <select name="classLevelId" [ngModel]="form().classLevelId" (ngModelChange)="patch({ classLevelId: $event })">
+                <option [ngValue]="null">Select</option>
+                @for (l of i.classLevels; track l.id) { <option [ngValue]="l.id">{{ l.name }}</option> }
+              </select>
+            </label>
+            <label>Father's name
+              <input name="fatherName" maxlength="150" [ngModel]="form().fatherName" (ngModelChange)="patch({ fatherName: $event })">
+            </label>
+            <label>Father's occupation
+              <input name="fatherOccupation" maxlength="100" [ngModel]="form().fatherOccupation" (ngModelChange)="patch({ fatherOccupation: $event })">
+            </label>
+            <label>Mother's name
+              <input name="motherName" maxlength="150" [ngModel]="form().motherName" (ngModelChange)="patch({ motherName: $event })">
+            </label>
+            <label>Parent's mobile number *
+              <input name="mobileNo" inputmode="numeric" maxlength="10" autocomplete="tel" [ngModel]="form().mobileNo" (ngModelChange)="patch({ mobileNo: $event })">
+            </label>
+            <label class="full">Email (optional)
+              <input type="email" name="email" maxlength="150" autocomplete="email" [ngModel]="form().email" (ngModelChange)="patch({ email: $event })">
+            </label>
+            <label class="full">Address
+              <input name="address" maxlength="255" [ngModel]="form().address" (ngModelChange)="patch({ address: $event })">
+            </label>
+            <label class="full">Previous school (if any)
+              <input name="previousSchool" maxlength="150" [ngModel]="form().previousSchool" (ngModelChange)="patch({ previousSchool: $event })">
+            </label>
+            <label class="full">Anything you would like to tell us
+              <textarea name="message" rows="3" maxlength="500" [ngModel]="form().message" (ngModelChange)="patch({ message: $event })"></textarea>
+            </label>
+            <label class="trap" aria-hidden="true">Website
+              <input name="website" tabindex="-1" autocomplete="off" [ngModel]="website()" (ngModelChange)="website.set($event)">
+            </label>
+          </div>
+
+          @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+          <button type="submit" [disabled]="sending()">{{ sending() ? 'Sending...' : 'Send application' }}</button>
+          <p class="note">This is an enquiry, not a confirmed admission. The school will contact you.</p>
+        </form>
+      }
+    } @else {
+      <p class="note">Loading...</p>
+    }
+  </div>
+</main>

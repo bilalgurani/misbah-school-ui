@@ -2,7 +2,7 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { FeeService, PaymentMode, StudentFeeDetails, StudentInstallmentStatus } from '../fee.service';
+import { AdjustmentRequest, FeeAdjustment, FeeService, PaymentMode, StudentFeeDetails, StudentInstallmentStatus } from '../fee.service';
 import { StudentService } from '../../students/student.service';
 import { ToastService } from '../../shared/services/toast.service';
 import { LoaderComponent } from '../../shared/component/loader.component';
@@ -37,6 +37,18 @@ export class FeeCollection implements OnInit {
   submitted = signal<boolean>(false);
   voidingId = signal<number | null>(null);
   voidReason = signal<string>('');
+
+  adjustments = signal<FeeAdjustment[]>([]);
+  adjustOpen = signal<boolean>(false);
+  adjInstallmentId = signal<number | null>(null);
+  adjKind = signal<'DISCOUNT' | 'FINE'>('DISCOUNT');
+  adjBy = signal<'AMOUNT' | 'PERCENT'>('AMOUNT');
+  adjValue = signal<number | null>(null);
+  adjReason = signal<string>('');
+  removingAdjId = signal<number | null>(null);
+  removeAdjReason = signal<string>('');
+
+  openInstallments = computed(() => (this.details()?.installments ?? []).filter(i => i.balance > 0 || i.paid === 0));
 
   matches = computed(() => {
     const query = this.searchQuery().toLowerCase().trim();
@@ -87,12 +99,80 @@ export class FeeCollection implements OnInit {
       next: (data) => {
         this.details.set(data);
         this.isLoading.set(false);
+        this.adjustOpen.set(false);
+        this.loadAdjustments(studentId);
       },
       error: (err) => {
         this.details.set(null);
         this.isLoading.set(false);
         this.loadFailed.set(true);
         this.toast.showError(err, 'Failed to load fee details');
+      },
+    });
+  }
+
+  loadAdjustments(studentId: number): void {
+    this.feeService.getAdjustments(studentId).subscribe({
+      next: list => this.adjustments.set(list),
+      error: () => this.adjustments.set([]),
+    });
+  }
+
+  openAdjust(kind: 'DISCOUNT' | 'FINE'): void {
+    const first = this.openInstallments()[0];
+    this.adjKind.set(kind);
+    this.adjBy.set('AMOUNT');
+    this.adjValue.set(null);
+    this.adjReason.set('');
+    this.adjInstallmentId.set(first?.installmentId ?? null);
+    this.adjustOpen.set(true);
+  }
+
+  saveAdjustment(): void {
+    const data = this.details();
+    const value = this.adjValue();
+    if (!data || !this.adjInstallmentId() || !value || value <= 0 || !this.adjReason().trim()) {
+      this.toast.show('Choose the installment, enter a value and give a reason.', 'error');
+      return;
+    }
+    const request: AdjustmentRequest = {
+      studentId: data.studentId,
+      installmentId: this.adjInstallmentId()!,
+      kind: this.adjKind(),
+      amount: this.adjBy() === 'AMOUNT' ? Number(value) : null,
+      percent: this.adjBy() === 'PERCENT' ? Number(value) : null,
+      reason: this.adjReason().trim(),
+    };
+    this.isSaving.set(true);
+    this.feeService.addAdjustment(request).subscribe({
+      next: () => {
+        this.isSaving.set(false);
+        this.adjustOpen.set(false);
+        this.toast.show(this.adjKind() === 'DISCOUNT' ? 'Discount applied.' : 'Fine added.');
+        this.loadFees(data.studentId);
+      },
+      error: (err) => {
+        this.isSaving.set(false);
+        this.toast.showError(err, 'Could not save');
+      },
+    });
+  }
+
+  confirmRemoveAdjustment(): void {
+    const id = this.removingAdjId();
+    const data = this.details();
+    const reason = this.removeAdjReason().trim();
+    if (id === null || !data || !reason) return;
+    this.isSaving.set(true);
+    this.feeService.voidAdjustment(id, reason).subscribe({
+      next: () => {
+        this.isSaving.set(false);
+        this.removingAdjId.set(null);
+        this.loadFees(data.studentId);
+      },
+      error: (err) => {
+        this.isSaving.set(false);
+        this.toast.showError(err, 'Could not remove it');
       },
     });
   }

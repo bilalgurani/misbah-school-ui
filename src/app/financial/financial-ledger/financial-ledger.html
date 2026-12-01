@@ -180,6 +180,8 @@
                 <td data-label="Action">
                   @if (e.source === 'FEES') {
                     <a class="btn-secondary btn-sm" [routerLink]="['/fees/receipt', e.id]">Receipt</a>
+                  } @else if (e.source === 'PAYROLL') {
+                    <a class="btn-secondary btn-sm" routerLink="/payroll">Payroll</a>
                   } @else if (!e.voided) {
                     <button type="button" class="btn-secondary btn-sm" (click)="openVoid(e)">Void</button>
                   } @else {

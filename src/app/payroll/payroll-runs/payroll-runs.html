@@ -1,0 +1,164 @@
+<div class="page-container">
+  <div class="page-header">
+    <h2>Monthly Payroll</h2>
+    <div class="header-actions">
+      <a routerLink="/payroll/staff" class="btn-secondary">Staff salaries</a>
+    </div>
+  </div>
+
+  @if (!detail()) {
+    <div class="card">
+      <div class="card-body create-row">
+        <div class="form-group">
+          <label for="pay-month">Month</label>
+          <input id="pay-month" type="month" class="form-input" [ngModel]="month()" (ngModelChange)="month.set($event)">
+        </div>
+        <button type="button" class="btn-primary" (click)="create()" [disabled]="isSaving() || !month()">{{ isSaving() ? 'Creating...' : 'Create payroll' }}</button>
+      </div>
+      <p class="hint">Creating payroll copies every active person's salary. Unpaid leave and days marked absent without leave are turned into loss of pay (salary cut for those days). You can adjust each person before finalising.</p>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title">Payroll history</h3>
+      @if (loading()) {
+        <div class="loader-container"><app-loader message="Loading..."></app-loader></div>
+      } @else {
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead><tr><th>Month</th><th>Status</th><th class="num">Staff</th><th class="num">Net total</th><th>Paid</th><th></th></tr></thead>
+            <tbody>
+              @for (r of runs(); track r.id) {
+                <tr>
+                  <td><strong>{{ monthLabel(r.month) }}</strong></td>
+                  <td><span class="badge" [class.final]="r.status === 'FINALIZED'">{{ r.status === 'FINALIZED' ? 'Finalised' : 'Draft' }}</span></td>
+                  <td class="num">{{ r.employees }}</td>
+                  <td class="num">{{ r.totalNet | inr }}</td>
+                  <td>{{ r.paid }} of {{ r.employees }}</td>
+                  <td><button type="button" class="btn-secondary btn-sm" (click)="open(r)">Open</button></td>
+                </tr>
+              } @empty {
+                <tr><td colspan="6" class="empty">No payroll yet. Add staff salaries first, then create a month.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  } @else if (detailLoading()) {
+    <div class="loader-container"><app-loader message="Loading..."></app-loader></div>
+  } @else if (detail(); as d) {
+    <div class="card">
+      <div class="card-body head-row">
+        <div>
+          <h3 class="run-title">{{ monthLabel(d.run.month) }}
+            <span class="badge" [class.final]="!isDraft()">{{ isDraft() ? 'Draft' : 'Finalised' }}</span></h3>
+          <p class="meta">{{ d.run.workingDays }} working days &middot; {{ d.items.length }} staff &middot; Net total <strong>{{ totalNet() | inr }}</strong></p>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn-secondary" (click)="close()">Back</button>
+          <a [routerLink]="['/payroll/payslips', d.run.id]" class="btn-secondary">Payslips</a>
+          @if (isDraft()) {
+            <button type="button" class="btn-danger" (click)="askDeleteRun()">Delete draft</button>
+            <button type="button" class="btn-primary" (click)="askFinalize()" [disabled]="d.items.length === 0">Finalise</button>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              @if (!isDraft()) { <th class="chk"><input type="checkbox" [checked]="unpaid().length > 0 && selected().size === unpaid().length" (change)="toggleAllUnpaid()" aria-label="Select all unpaid"></th> }
+              <th>Name</th><th class="num">Basic + allowances</th><th class="num">Bonus</th><th class="num">Deductions</th><th class="num">LOP days</th><th class="num">Net pay</th>
+              <th>{{ isDraft() ? '' : 'Paid' }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (i of d.items; track i.id) {
+              <tr>
+                @if (!isDraft()) {
+                  <td class="chk">@if (!i.paidOn) { <input type="checkbox" [checked]="selected().has(i.id)" (change)="toggle(i.id)" [attr.aria-label]="'Select ' + i.employeeName"> }</td>
+                }
+                <td><strong>{{ i.employeeName }}</strong><small>{{ i.designation }}</small></td>
+                <td class="num">{{ i.basic + i.allowances | inr }}</td>
+                <td class="num">{{ i.bonus > 0 ? (i.bonus | inr) : '-' }}</td>
+                <td class="num">{{ i.totalDeductions > 0 ? (i.totalDeductions | inr) : '-' }}</td>
+                <td class="num">{{ i.lopDays > 0 ? i.lopDays : '-' }}</td>
+                <td class="num"><strong>{{ i.net | inr }}</strong></td>
+                <td class="row-actions">
+                  @if (isDraft()) {
+                    <button type="button" class="btn-secondary btn-sm" (click)="openEdit(i)">Edit</button>
+                    <button type="button" class="btn-secondary btn-sm" (click)="askRemove(i)">Remove</button>
+                  } @else if (i.paidOn) {
+                    <span class="paid">Paid {{ i.paidOn | date: 'dd MMM' }} ({{ i.paidMode }})</span>
+                  } @else {
+                    <span class="pending">Not paid</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    @if (!isDraft() && unpaid().length > 0) {
+      <div class="card">
+        <div class="card-body pay-row">
+          <div class="form-group">
+            <label for="pay-date">Paid on</label>
+            <input id="pay-date" type="date" class="form-input" [ngModel]="payDate()" (ngModelChange)="payDate.set($event)">
+          </div>
+          <div class="form-group">
+            <label for="pay-mode">Mode</label>
+            <select id="pay-mode" class="form-input" [ngModel]="payMode()" (ngModelChange)="payMode.set($event)">
+              @for (m of modes; track m) { <option [value]="m">{{ m }}</option> }
+            </select>
+          </div>
+          <button type="button" class="btn-primary" (click)="markPaid()" [disabled]="isSaving() || selected().size === 0">Mark {{ selected().size }} as paid</button>
+        </div>
+      </div>
+    }
+  }
+</div>
+
+@if (edit(); as e) {
+  <div class="modal-backdrop" (click)="edit.set(null)">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="pay-edit-title" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 id="pay-edit-title">{{ e.item.employeeName }}</h3>
+        <button type="button" class="close-btn" (click)="edit.set(null)" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="hint">Salary {{ e.item.basic + e.item.allowances | inr }}, fixed deductions {{ e.item.fixedDeductions | inr }}.</p>
+        <div class="form-group">
+          <label for="pe-lop">Loss-of-pay days (half days allowed)</label>
+          <input id="pe-lop" type="number" min="0" step="0.5" class="form-input" [ngModel]="e.lopDays" (ngModelChange)="patchEdit({ lopDays: $event })">
+        </div>
+        <div class="form-group">
+          <label for="pe-bonus">Bonus / extra pay</label>
+          <input id="pe-bonus" type="number" min="0" step="0.01" class="form-input" [ngModel]="e.bonus" (ngModelChange)="patchEdit({ bonus: $event })">
+        </div>
+        <div class="form-group">
+          <label for="pe-other">Other deductions (advance, fine)</label>
+          <input id="pe-other" type="number" min="0" step="0.01" class="form-input" [ngModel]="e.otherDeductions" (ngModelChange)="patchEdit({ otherDeductions: $event })">
+        </div>
+        <div class="form-group">
+          <label for="pe-remarks">Remarks</label>
+          <input id="pe-remarks" class="form-input" maxlength="200" [ngModel]="e.remarks" (ngModelChange)="patchEdit({ remarks: $event })">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" (click)="edit.set(null)" [disabled]="isSaving()">Cancel</button>
+        <button type="button" class="btn-primary" (click)="saveEdit()" [disabled]="isSaving()">{{ isSaving() ? 'Saving...' : 'Save' }}</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (confirm(); as c) {
+  <app-confirm-dialog title="Please confirm" [message]="c.message" [confirmLabel]="c.label" [tone]="c.tone"
+    (confirmed)="runConfirm()" (cancelled)="confirm.set(null)"></app-confirm-dialog>
+}

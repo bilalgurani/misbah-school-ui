@@ -1,0 +1,84 @@
+<div class="page-container">
+  <div class="page-header">
+    <h2>Phone Call Log</h2>
+    <div class="header-actions">
+      <div class="form-group date-pick">
+        <label for="c-date">Date</label>
+        <input id="c-date" type="date" class="form-input" [ngModel]="date()" (ngModelChange)="onDate($event)">
+      </div>
+    </div>
+  </div>
+
+  @if (followUps().length > 0) {
+    <div class="card follow">
+      <h3 class="card-title">Calls to follow up ({{ followUps().length }})</h3>
+      <ul class="list">
+        @for (c of followUps(); track c.id) {
+          <li>
+            <div>
+              <strong>{{ c.callerName }}</strong> <small>{{ c.mobileNo }}</small>
+              <span class="purpose">{{ c.purpose }}</span>
+              <span class="due" [class.late]="c.followUpDate! < today">Follow up {{ c.followUpDate | date: 'dd MMM' }}</span>
+            </div>
+            <div class="row-actions">
+              @if (c.mobileNo) { <a class="btn-secondary btn-sm" [href]="'tel:' + c.mobileNo">Call</a> }
+              <button type="button" class="btn-primary btn-sm" (click)="done(c)">Done</button>
+            </div>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+
+  <div class="card">
+    <h3 class="card-title">Log a call</h3>
+    <div class="card-body">
+      <div class="grid">
+        <div class="form-group small">
+          <label for="c-dir">Type</label>
+          <select id="c-dir" class="form-input" [ngModel]="form().direction" (ngModelChange)="patch({ direction: $event })">
+            <option value="IN">Incoming</option>
+            <option value="OUT">Outgoing</option>
+          </select>
+        </div>
+        <div class="form-group"><label for="c-name">Name</label><input id="c-name" class="form-input" maxlength="150" [ngModel]="form().callerName" (ngModelChange)="patch({ callerName: $event })"></div>
+        <div class="form-group"><label for="c-mobile">Mobile</label><input id="c-mobile" class="form-input" maxlength="10" inputmode="numeric" [ngModel]="form().mobileNo" (ngModelChange)="patch({ mobileNo: $event })"></div>
+        <div class="form-group"><label for="c-purpose">Purpose</label><input id="c-purpose" class="form-input" maxlength="200" [ngModel]="form().purpose" (ngModelChange)="patch({ purpose: $event })"></div>
+        <div class="form-group"><label for="c-notes">Notes</label><input id="c-notes" class="form-input" maxlength="300" [ngModel]="form().notes" (ngModelChange)="patch({ notes: $event })"></div>
+        <div class="form-group"><label for="c-follow">Follow up on (optional)</label><input id="c-follow" type="date" class="form-input" [ngModel]="form().followUpDate" (ngModelChange)="patch({ followUpDate: $event })"></div>
+      </div>
+      <button type="button" class="btn-primary" (click)="add()" [disabled]="isSaving()">{{ isSaving() ? 'Saving...' : 'Save call' }}</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 class="card-title">Calls on {{ date() | date: 'dd MMM yyyy' }}</h3>
+    @if (loading()) {
+      <div class="loader-container"><app-loader message="Loading..."></app-loader></div>
+    } @else {
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead><tr><th>Time</th><th>Type</th><th>Name</th><th>Purpose</th><th>Follow up</th><th></th></tr></thead>
+          <tbody>
+            @for (c of calls(); track c.id) {
+              <tr>
+                <td>{{ c.callTime | date: 'shortTime' }}</td>
+                <td>{{ c.direction === 'IN' ? 'Incoming' : 'Outgoing' }}</td>
+                <td><strong>{{ c.callerName }}</strong><small>{{ c.mobileNo }}</small></td>
+                <td>{{ c.purpose }}@if (c.notes) { <small>{{ c.notes }}</small> }</td>
+                <td>@if (c.followUpDate) { {{ c.followUpDate | date: 'dd MMM' }} {{ c.done ? '(done)' : '' }} } @else { - }</td>
+                <td><button type="button" class="btn-secondary btn-sm" (click)="deleting.set(c)">Delete</button></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6" class="empty">No calls logged on this date.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>
+
+@if (deleting(); as c) {
+  <app-confirm-dialog title="Delete entry" [message]="'Delete the call entry for ' + c.callerName + '?'" (confirmed)="confirmDelete()" (cancelled)="deleting.set(null)"></app-confirm-dialog>
+}

@@ -1,0 +1,61 @@
+<div class="page-container">
+  <div class="page-header no-print">
+    <h2>Payslips</h2>
+    <div class="header-actions">
+      <a routerLink="/payroll" class="btn-secondary">Back to payroll</a>
+      @if (data()) { <button type="button" class="btn-primary" (click)="print()">Print all</button> }
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="loader-container no-print"><app-loader message="Loading..."></app-loader></div>
+  } @else if (data(); as d) {
+    @if (d.run.status !== 'FINALIZED') {
+      <div class="alert alert-warning no-print">This payroll is still a draft. Amounts may change until it is finalised.</div>
+    }
+    <div class="slips">
+      @for (i of d.items; track i.id) {
+        <article class="slip" aria-label="Payslip">
+          <header>
+            <h1>{{ d.schoolName }}</h1>
+            <p class="title">Payslip for {{ monthLabel(d.run.month) }}</p>
+          </header>
+          <div class="who">
+            <div><span>Name</span><strong>{{ i.employeeName }}</strong></div>
+            <div><span>Designation</span><strong>{{ i.designation || '-' }}</strong></div>
+            <div><span>Working days</span><strong>{{ d.run.workingDays }}</strong></div>
+            <div><span>Loss-of-pay days</span><strong>{{ i.lopDays }}</strong></div>
+          </div>
+          <div class="cols">
+            <table>
+              <thead><tr><th>Earnings</th><th class="num">Amount</th></tr></thead>
+              <tbody>
+                <tr><td>Basic</td><td class="num">{{ i.basic | inr }}</td></tr>
+                <tr><td>Allowances</td><td class="num">{{ i.allowances | inr }}</td></tr>
+                @if (i.bonus > 0) { <tr><td>Bonus</td><td class="num">{{ i.bonus | inr }}</td></tr> }
+              </tbody>
+              <tfoot><tr><td>Gross</td><td class="num">{{ i.gross | inr }}</td></tr></tfoot>
+            </table>
+            <table>
+              <thead><tr><th>Deductions</th><th class="num">Amount</th></tr></thead>
+              <tbody>
+                @if (i.fixedDeductions > 0) { <tr><td>Fixed deductions</td><td class="num">{{ i.fixedDeductions | inr }}</td></tr> }
+                @if (i.lopDeduction > 0) { <tr><td>Loss of pay ({{ i.lopDays }} days)</td><td class="num">{{ i.lopDeduction | inr }}</td></tr> }
+                @if (i.otherDeductions > 0) { <tr><td>Other deductions</td><td class="num">{{ i.otherDeductions | inr }}</td></tr> }
+                @if (i.totalDeductions === 0) { <tr><td>None</td><td class="num">-</td></tr> }
+              </tbody>
+              <tfoot><tr><td>Total deductions</td><td class="num">{{ i.totalDeductions | inr }}</td></tr></tfoot>
+            </table>
+          </div>
+          <p class="net">Net pay <strong>{{ i.net | inr }}</strong></p>
+          @if (i.remarks) { <p class="remarks">Remarks: {{ i.remarks }}</p> }
+          @if (i.paidOn) { <p class="remarks">Paid on {{ i.paidOn | date: 'dd MMM yyyy' }} by {{ i.paidMode }}</p> }
+          <footer>
+            <span>Employee signature</span>
+            <span>Authorised signatory</span>
+          </footer>
+        </article>
+      }
+    </div>
+  }
+</div>

@@ -1,0 +1,141 @@
+@use '../../shared/styles/parts' as p;
+
+@include p.layout;
+@include p.buttons;
+@include p.alert;
+
+.slips {
+  display: grid;
+  gap: 1rem;
+}
+
+.slip {
+  background: #fff;
+  color: #111;
+  border: 1px solid #999;
+  border-radius: var(--radius);
+  padding: 1.25rem;
+  break-inside: avoid;
+  page-break-inside: avoid;
+
+  header {
+    text-align: center;
+    margin-bottom: 0.75rem;
+
+    h1 {
+      margin: 0;
+      font-size: 1.2rem;
+    }
+
+    .title {
+      margin: 0.2rem 0 0;
+      font-weight: 700;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+  }
+
+  .who {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 0.4rem 1rem;
+    margin-bottom: 0.75rem;
+    font-size: 0.85rem;
+
+    span {
+      display: block;
+      color: #555;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+    }
+  }
+
+  .cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 0.75rem;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+
+    th,
+    td {
+      border: 1px solid #bbb;
+      padding: 0.35rem 0.5rem;
+      text-align: left;
+    }
+
+    th {
+      background: #f1f1f1;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+    }
+
+    .num {
+      text-align: right;
+    }
+
+    tfoot td {
+      font-weight: 700;
+    }
+  }
+
+  .net {
+    margin: 0.75rem 0 0;
+    padding: 0.5rem 0.75rem;
+    background: #f1f1f1;
+    display: flex;
+    justify-content: space-between;
+    font-size: 1rem;
+  }
+
+  .remarks {
+    margin: 0.4rem 0 0;
+    font-size: 0.8rem;
+    color: #444;
+  }
+
+  footer {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 2rem;
+    font-size: 0.75rem;
+
+    span {
+      border-top: 1px solid #111;
+      padding-top: 0.3rem;
+      min-width: 150px;
+      text-align: center;
+    }
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
+  ::ng-deep .content,
+  ::ng-deep main {
+    margin: 0 !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+
+  ::ng-deep app-toast {
+    display: none !important;
+  }
+
+  .slips {
+    display: block;
+  }
+
+  .slip {
+    margin-bottom: 8mm;
+  }
+}
