@@ -4,6 +4,14 @@ import { Observable } from "rxjs";
 import { AttendanceMarker, AttendanceRecordDto, ClassSection, MarkAttendanceRequest, MarkTeacherAttendanceRequest, StudentSummaryDto, TeacherAttendanceRecordDto, TeacherSummaryDto } from "../models/attendance.models";
 import { environment } from "../../../environments/environment";
 
+export interface TeacherMissingDays {
+  trackingStartDate: string;
+  workingDaysElapsed: number;
+  daysAttendanceTaken: number;
+  daysAttendanceMissing: number;
+  missingDates: string[];
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -44,6 +52,10 @@ export class AttendanceApiService {
   }
 
   // --- Teacher Attendance Operations ---
+
+  getTeacherMissingDays(): Observable<TeacherMissingDays> {
+    return this.http.get<TeacherMissingDays>(`${this.baseUrl}/teacher-attendance/missing`);
+  }
 
   getTeacherAttendance(date: string): Observable<TeacherAttendanceRecordDto[]> {
     const params = new HttpParams().set('date', date);

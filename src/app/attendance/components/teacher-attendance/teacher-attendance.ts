@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { AttendanceApiService } from '../../services/attendance-api.service';
+import { AttendanceApiService, TeacherMissingDays } from '../../services/attendance-api.service';
 import { LocalTeacherUI, MarkTeacherAttendanceRequest } from '../../models/attendance.models';
 import { FormsModule } from '@angular/forms';
 import { ToastService } from '../../../shared/services/toast.service';
@@ -26,6 +26,7 @@ export class TeacherAttendance {
   searchQuery = signal<string>('');
   isLoading = signal<boolean>(false);
   isSubmitting = signal<boolean>(false);
+  missing = signal<TeacherMissingDays | null>(null);
 
 
   // Derived counts
@@ -42,6 +43,19 @@ export class TeacherAttendance {
   });
 
   ngOnInit() {
+    this.fetchAttendanceOrTeachers();
+    this.loadMissing();
+  }
+
+  loadMissing() {
+    this.api.getTeacherMissingDays().subscribe({
+      next: (m) => this.missing.set(m),
+      error: () => this.missing.set(null),
+    });
+  }
+
+  goToDate(date: string) {
+    this.selectedDate.set(date);
     this.fetchAttendanceOrTeachers();
   }
 
@@ -140,6 +154,7 @@ export class TeacherAttendance {
       next: () => {
         this.isSubmitting.set(false);
         this.toast.show('Teacher attendance saved successfully!', 'success');
+        this.loadMissing();
       },
       error: (err) => {
         this.isSubmitting.set(false);

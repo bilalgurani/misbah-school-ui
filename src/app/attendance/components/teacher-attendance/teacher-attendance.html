@@ -1,4 +1,19 @@
 <div class="attendance-container">
+  @if (missing(); as m) {
+    <div class="missing-note" [class.ok]="m.daysAttendanceMissing === 0" role="status">
+      @if (m.daysAttendanceMissing === 0) {
+        Teacher attendance is up to date for all {{ m.workingDaysElapsed }} working days so far.
+      } @else {
+        <strong>{{ m.daysAttendanceMissing }}</strong> working {{ m.daysAttendanceMissing === 1 ? 'day has' : 'days have' }} no teacher attendance
+        ({{ m.daysAttendanceTaken }} of {{ m.workingDaysElapsed }} marked). Tap a date to mark it:
+        <div class="missing-dates">
+          @for (d of m.missingDates; track d) {
+            <button type="button" class="missing-chip" [class.current]="d === selectedDate()" (click)="goToDate(d)">{{ d }}</button>
+          }
+        </div>
+      }
+    </div>
+  }
   <!-- Controls & Filters Header -->
   <header class="header">
     <div class="filters">

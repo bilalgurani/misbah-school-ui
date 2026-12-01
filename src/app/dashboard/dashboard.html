@@ -52,6 +52,11 @@
           </a>
         }
       }
+      @if (teacherMissing() > 0) {
+        <a routerLink="/teacher-attendance" class="year-warn">
+          {{ teacherMissing() }} working {{ teacherMissing() === 1 ? 'day has' : 'days have' }} no teacher attendance. See which
+        </a>
+      }
     </section>
   }
 

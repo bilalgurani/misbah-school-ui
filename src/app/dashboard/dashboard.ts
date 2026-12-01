@@ -9,6 +9,7 @@ import { ToastService } from '../shared/services/toast.service';
 import { AuthService } from '../auth/auth.service';
 import { SchoolConfigService } from '../school/school-config.service';
 import { CalendarService, WorkingDaysSummary } from '../calendar/holidays/calendar.service';
+import { AttendanceApiService } from '../attendance/services/attendance-api.service';
 
 function greetingFor(hour: number): string {
   if (hour < 12) return 'Good morning';
@@ -31,8 +32,10 @@ export class Dashboard implements OnInit {
   isPendingModalOpen = signal<boolean>(false);
   // Optional extra: if it can't be loaded the dashboard simply shows no strip.
   yearSummary = signal<WorkingDaysSummary | null>(null);
+  teacherMissing = signal<number>(0);
 
   private dashboardService = inject(DashboardService);
+  private attendanceApi = inject(AttendanceApiService);
   private calendarService = inject(CalendarService);
   private toast = inject(ToastService);
   protected auth = inject(AuthService);
@@ -52,6 +55,13 @@ export class Dashboard implements OnInit {
       next: summary => this.yearSummary.set(summary),
       error: () => this.yearSummary.set(null),
     });
+    // Teachers' attendance is an admin-only page, so only admins are told about gaps in it.
+    if (this.auth.isAdmin() && !this.isMockDashboard) {
+      this.attendanceApi.getTeacherMissingDays().subscribe({
+        next: m => this.teacherMissing.set(m.daysAttendanceMissing),
+        error: () => this.teacherMissing.set(0),
+      });
+    }
   }
 
   fetchDashboardStats(): void {
