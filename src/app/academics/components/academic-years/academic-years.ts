@@ -2,6 +2,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { AcademicYearService } from '../../services/academic-year.service';
 import { AcademicYear } from '../../models/academic-year.model';
 import { FormsModule } from '@angular/forms';
+import { Observable } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { LoaderComponent } from '../../../shared/component/loader.component';
 import { ToastService } from '../../../shared/services/toast.service';
@@ -26,6 +27,7 @@ export class AcademicYears implements OnInit {
   isDeleting = signal<boolean>(false);
 
   newYear: AcademicYear = { name: '', startDate: '', endDate: '' };
+  editingId = signal<number | null>(null);
 
   ngOnInit(): void {
     this.loadYears();
@@ -83,7 +85,15 @@ export class AcademicYears implements OnInit {
   }
 
   openCreateModal(): void {
+    this.editingId.set(null);
     this.newYear = { name: '', startDate: '', endDate: '' };
+    this.showModal.set(true);
+  }
+
+  openEditModal(year: AcademicYear): void {
+    if (!year.id) return;
+    this.editingId.set(year.id);
+    this.newYear = { name: year.name, startDate: year.startDate, endDate: year.endDate };
     this.showModal.set(true);
   }
 
@@ -102,16 +112,19 @@ export class AcademicYears implements OnInit {
     }
 
     this.isSaving.set(true);
-    this.yearService.create(this.newYear).subscribe({
+    const id = this.editingId();
+    const wasEdit = id !== null;
+    const call: Observable<unknown> = wasEdit ? this.yearService.update(id, this.newYear) : this.yearService.create(this.newYear);
+    call.subscribe({
       next: () => {
         this.isSaving.set(false);
         this.closeModal();
         this.loadYears();
-        this.toast.show('Academic year created successfully.');
+        this.toast.show(wasEdit ? 'Academic year updated.' : 'Academic year created successfully.');
       },
       error: (err) => {
         this.isSaving.set(false);
-        this.toast.showError(err, 'Failed to create academic year. Please try again.');
+        this.toast.showError(err, wasEdit ? 'Failed to update the academic year.' : 'Failed to create academic year. Please try again.');
       }
     });
   }

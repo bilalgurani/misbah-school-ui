@@ -22,6 +22,10 @@ export class AcademicYearService {
     return this.http.post<number>(this.apiUrl, year);
   }
 
+  update(id: number, year: AcademicYear): Observable<void> {
+    return this.http.put<void>(`${this.apiUrl}/${id}`, year);
+  }
+
   setCurrent(id: number): Observable<void> {
     return this.http.put<void>(`${this.apiUrl}/${id}/set-current`, {});
   }

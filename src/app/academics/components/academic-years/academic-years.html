@@ -33,6 +33,9 @@
                   }
                 </td>
                 <td data-label="Actions" class="actions">
+                  @if (year.id) {
+                    <button type="button" class="btn-secondary" (click)="openEditModal(year)" [attr.aria-label]="'Edit ' + year.name">Edit</button>
+                  }
                   @if (!year.current && year.id) {
                     <button type="button" class="btn-secondary" (click)="markAsCurrent(year.id)">Set as Current</button>
                     <button type="button" class="btn-danger" (click)="requestDelete(year)" [attr.aria-label]="'Delete ' + year.name">Delete</button>
@@ -55,7 +58,7 @@
   <div class="modal-backdrop" (click)="closeModal()">
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="year-modal-title" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h3 id="year-modal-title">Create Academic Year</h3>
+        <h3 id="year-modal-title">{{ editingId() ? 'Edit Academic Year' : 'Create Academic Year' }}</h3>
         <button type="button" class="close-btn" (click)="closeModal()" aria-label="Close modal">&times;</button>
       </div>
       <div class="modal-body">
