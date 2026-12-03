@@ -4,7 +4,6 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '../../auth/auth.service';
 import { AttendanceApiService } from '../../attendance/services/attendance-api.service';
 import { ClassSection } from '../../attendance/models/attendance.models';
-import { TeacherService } from '../../teachers/teacher.service';
 import { ToastService } from '../../shared/services/toast.service';
 import { LoaderComponent } from '../../shared/component/loader.component';
 import {
@@ -29,7 +28,6 @@ interface EditTarget {
 export class TimetableView implements OnInit {
   private api = inject(TimetableService);
   private attendanceApi = inject(AttendanceApiService);
-  private teacherService = inject(TeacherService);
   private toast = inject(ToastService);
   readonly auth = inject(AuthService);
 
@@ -84,15 +82,16 @@ export class TimetableView implements OnInit {
       next: list => this.sections.set(list),
       error: err => this.toast.showError(err, 'Failed to load classes'),
     });
-    this.teacherService.getTeachers().subscribe({
+    // /api/teachers is admin-only; the timetable endpoint lists active teachers for teachers too.
+    this.api.getLoads().subscribe({
       next: list => {
-        this.teachers.set(list.map(t => ({ id: t.id, name: t.name })));
+        this.teachers.set(list.map(t => ({ id: t.teacherId, name: t.teacherName })));
+        if (this.auth.isAdmin()) this.loads.set(list);
         const own = Number(this.auth.currentTeacherId());
         if (this.auth.isTeacher() && own) this.teacherId.set(own);
       },
       error: err => this.toast.showError(err, 'Failed to load teachers'),
     });
-    if (this.auth.isAdmin()) this.loadLoads();
   }
 
   setTab(tab: Tab): void {
