@@ -166,8 +166,14 @@ export class PayrollRuns implements OnInit {
   askDeleteRun(): void {
     const d = this.detail();
     if (!d) return;
+    const paid = d.items.filter(i => i.paidOn).length;
+    const message = d.run.status === 'DRAFT'
+      ? `Delete the draft payroll for ${d.run.month}? You can create it again.`
+      : paid > 0
+        ? `Delete the finalised payroll for ${d.run.month}? ${paid} salary payment(s) are marked as paid. They will be removed from the Accounts Ledger too. This cannot be undone.`
+        : `Delete the finalised payroll for ${d.run.month}? All its payslips are removed. You can create it again.`;
     this.confirm.set({
-      message: `Delete the draft payroll for ${d.run.month}? You can create it again.`, label: 'Delete', tone: 'danger',
+      message, label: 'Delete', tone: 'danger',
       action: () => this.api.deleteRun(d.run.id).subscribe({ next: () => this.close(), error: err => this.toast.showError(err, 'Could not delete') }),
     });
   }

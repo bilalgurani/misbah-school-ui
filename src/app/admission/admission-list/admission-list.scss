@@ -4,6 +4,8 @@
 @include p.buttons;
 @include p.form;
 @include p.modal;
+@include p.toolbar;
+@include p.table;
 
 .intro {
   margin: 0 0 1rem;
@@ -15,107 +17,83 @@
 
 .tabs {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  margin-bottom: 1rem;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border);
+}
 
-  button {
-    min-height: 40px;
-    padding: 0.35rem 0.9rem;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    background: var(--card);
+.tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
     color: var(--foreground);
-    font: inherit;
-    font-size: 0.85rem;
-    cursor: pointer;
+  }
 
-    &.active {
-      background: var(--primary);
-      color: var(--primary-foreground);
-      border-color: var(--primary);
-      font-weight: 600;
-    }
+  &.active {
+    color: var(--foreground);
+    border-bottom-color: var(--primary);
   }
 }
 
-.search-row {
-  display: flex;
-  gap: 0.5rem;
+.toolbar {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
 
-  .form-input {
+  .search-box {
     flex: 1;
   }
 }
 
-.apps {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-
-  li {
-    border-top: 1px solid var(--border);
+.data-table {
+  .tag {
+    margin-left: 0.5rem;
   }
 
-  .empty {
-    text-align: center;
-    color: var(--muted-foreground);
-    padding: 2rem;
-  }
-}
-
-.app-head {
-  width: 100%;
-  min-height: 56px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.6rem 1rem;
-  border: none;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-
-  &:hover {
-    background: var(--accent);
+  .actions {
+    justify-content: flex-end;
   }
 
-  .who small {
-    display: block;
-    color: var(--muted-foreground);
-  }
-}
-
-.status {
-  flex-shrink: 0;
-  padding: 0.15rem 0.65rem;
-  border-radius: var(--radius);
-  background: var(--muted);
-  font-size: 0.75rem;
-  font-weight: 700;
-
-  &[data-status='NEW'] {
-    background: color-mix(in oklch, var(--primary) 30%, transparent);
+  tr.open {
+    background: var(--muted);
   }
 
-  &[data-status='ADMITTED'] {
-    background: color-mix(in oklch, var(--success) 15%, transparent);
-    color: var(--success);
+  tbody tr.detail-row:hover {
+    background-color: transparent;
   }
 
-  &[data-status='REJECTED'] {
-    color: var(--muted-foreground);
+  @media (max-width: 639px) {
+    tr.open,
+    tr.detail-row {
+      background: var(--card);
+    }
+
+    tr.detail-row td {
+      display: block;
+      text-align: left;
+
+      &::before {
+        display: none;
+      }
+    }
   }
 }
 
 .app-body {
-  padding: 0 1rem 1rem;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  padding: 0.25rem 0 0.5rem;
 
   dl {
     display: grid;
@@ -127,6 +105,7 @@
     dt {
       color: var(--muted-foreground);
       font-size: 0.7rem;
+      font-weight: 600;
       text-transform: uppercase;
     }
 

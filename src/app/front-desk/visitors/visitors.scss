@@ -3,6 +3,7 @@
 @include p.layout;
 @include p.buttons;
 @include p.form;
+@include p.table;
 
 .date-pick {
   flex: 0 0 auto;
@@ -26,7 +27,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 1rem 1rem 0.5rem;
+  padding: 1rem 1rem 0.75rem;
+  border-bottom: 1px solid var(--border);
 
   .card-title {
     padding: 0;
@@ -38,39 +40,19 @@
   }
 }
 
-.table-scroll {
-  overflow-x: auto;
-  max-width: 100%;
+.card > .card-title {
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border);
 }
 
 .data-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.9rem;
-
-  th,
-  td {
-    padding: 0.6rem 0.75rem;
-    border-bottom: 1px solid var(--border);
-    text-align: left;
-  }
-
-  th {
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    color: var(--muted-foreground);
-    background: var(--muted);
-    white-space: nowrap;
-  }
-
   small {
     display: block;
     color: var(--muted-foreground);
+    font-weight: 400;
   }
 
-  .empty {
-    text-align: center;
-    color: var(--muted-foreground);
-    padding: 2rem;
+  .actions {
+    justify-content: flex-end;
   }
 }

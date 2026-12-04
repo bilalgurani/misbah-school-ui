@@ -1,5 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgClass } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AttendanceApiService } from '../../attendance/services/attendance-api.service';
@@ -7,6 +7,8 @@ import { ClassSection } from '../../attendance/models/attendance.models';
 import { ToastService } from '../../shared/services/toast.service';
 import { LoaderComponent } from '../../shared/component/loader.component';
 import { ConfirmDialogComponent } from '../../shared/component/confirm-dialog.component';
+import { PagerComponent } from '../../shared/component/pager.component';
+import { createPaging } from '../../shared/utils/paging.util';
 import { ADMISSION_STATUSES, AdmissionService, Application, ApplicationForm, AdmissionStatus } from '../admission.service';
 
 const blankForm = (): ApplicationForm => ({
@@ -15,7 +17,7 @@ const blankForm = (): ApplicationForm => ({
 });
 
 @Component({
-  imports: [FormsModule, RouterLink, DatePipe, LoaderComponent, ConfirmDialogComponent],
+  imports: [FormsModule, RouterLink, DatePipe, NgClass, LoaderComponent, ConfirmDialogComponent, PagerComponent],
   selector: 'app-admission-list',
   styleUrl: './admission-list.scss',
   templateUrl: './admission-list.html',
@@ -47,6 +49,7 @@ export class AdmissionList implements OnInit {
   admitSectionId = signal<number | null>(null);
   deleting = signal<Application | null>(null);
   form = signal<ApplicationForm | null>(null);
+  paging = createPaging(() => this.items(), () => [this.filter(), this.query()], 10);
 
   ngOnInit(): void {
     this.load();
@@ -79,6 +82,15 @@ export class AdmissionList implements OnInit {
 
   total(): number {
     return Object.values(this.counts()).reduce((a, b) => a + b, 0);
+  }
+
+  statusClass(status: string): string {
+    switch (status) {
+      case 'NEW': return 'badge-info';
+      case 'ADMITTED': return 'badge-success';
+      case 'REJECTED': return '';
+      default: return 'badge-warning';
+    }
   }
 
   toggle(a: Application): void {

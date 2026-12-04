@@ -7,6 +7,8 @@ import { environment } from '../../environments/environment';
 import { ToastService } from '../shared/services/toast.service';
 import { LoaderComponent } from '../shared/component/loader.component';
 import { ConfirmDialogComponent } from '../shared/component/confirm-dialog.component';
+import { PagerComponent } from '../shared/component/pager.component';
+import { createPaging } from '../shared/utils/paging.util';
 import { todayIso } from '../shared/utils/date.util';
 
 export interface StockItem {
@@ -54,7 +56,7 @@ interface MoveDraft {
 }
 
 @Component({
-  imports: [FormsModule, DatePipe, LoaderComponent, ConfirmDialogComponent],
+  imports: [FormsModule, DatePipe, LoaderComponent, ConfirmDialogComponent, PagerComponent],
   selector: 'app-stock',
   styleUrl: './stock.scss',
   templateUrl: './stock.html',
@@ -80,6 +82,8 @@ export class Stock implements OnInit {
     const q = this.search().toLowerCase().trim();
     return this.items().filter(i => (!this.lowOnly() || i.low) && (!q || i.name.toLowerCase().includes(q) || (i.category ?? '').toLowerCase().includes(q)));
   });
+  paging = createPaging(() => this.shown(), () => [this.search(), this.lowOnly()]);
+  movePaging = createPaging(() => this.movements(), () => this.historyItem(), 10);
 
   ngOnInit(): void {
     this.load();

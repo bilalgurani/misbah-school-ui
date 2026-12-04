@@ -7,38 +7,47 @@
   </div>
 
   <div class="card">
-    <div class="card-body filters">
-      <input type="search" class="form-input" placeholder="Search items" [ngModel]="search()" (ngModelChange)="search.set($event)" aria-label="Search items">
+    <div class="toolbar">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+        </svg>
+        <input type="search" placeholder="Search by item or category..." [ngModel]="search()" (ngModelChange)="search.set($event)" aria-label="Search items">
+      </div>
       <label class="check-row"><input type="checkbox" [checked]="lowOnly()" (change)="lowOnly.set(!lowOnly())"> Low stock only ({{ lowCount() }})</label>
     </div>
 
     @if (loading()) {
       <div class="loader-container"><app-loader message="Loading..."></app-loader></div>
     } @else {
-      <div class="table-scroll">
+      <div class="table-responsive">
         <table class="data-table">
-          <thead><tr><th>Item</th><th>Category</th><th class="num">In stock</th><th class="num">Minimum</th><th></th></tr></thead>
+          <thead><tr><th>Item</th><th>Category</th><th class="num">In stock</th><th class="num">Minimum</th><th>Actions</th></tr></thead>
           <tbody>
-            @for (i of shown(); track i.id) {
+            @for (i of paging.paged(); track i.id) {
               <tr [class.inactive]="!i.active">
-                <td><strong>{{ i.name }}</strong>@if (i.low) { <span class="low">Low</span> }@if (!i.active) { <small>Inactive</small> }</td>
-                <td>{{ i.category || '-' }}</td>
-                <td class="num"><strong>{{ i.onHand }}</strong> {{ i.unit }}</td>
-                <td class="num">{{ i.minLevel > 0 ? i.minLevel : '-' }}</td>
-                <td class="row-actions">
-                  <button type="button" class="btn-primary btn-sm" (click)="openMove(i, 'IN')">Stock in</button>
-                  <button type="button" class="btn-secondary btn-sm" (click)="openMove(i, 'OUT')">Stock out</button>
-                  <button type="button" class="btn-secondary btn-sm" (click)="showHistory(i)">History</button>
-                  <button type="button" class="btn-secondary btn-sm" (click)="editItem(i)">Edit</button>
-                  <button type="button" class="btn-secondary btn-sm" (click)="deleting.set(i)">Delete</button>
+                <td data-label="Item" class="fw-medium">{{ i.name }}@if (i.low) { <span class="badge badge-danger tag">Low</span> }@if (!i.active) { <span class="badge tag">Inactive</span> }</td>
+                <td data-label="Category">{{ i.category || '-' }}</td>
+                <td data-label="In stock" class="num"><strong>{{ i.onHand }}</strong> {{ i.unit }}</td>
+                <td data-label="Minimum" class="num">{{ i.minLevel > 0 ? i.minLevel : '-' }}</td>
+                <td data-label="Actions">
+                  <div class="actions">
+                    <button type="button" class="btn-primary btn-sm" (click)="openMove(i, 'IN')">Stock in</button>
+                    <button type="button" class="btn-secondary btn-sm" (click)="openMove(i, 'OUT')">Stock out</button>
+                    <button type="button" class="btn-secondary btn-sm" (click)="showHistory(i)">History</button>
+                    <button type="button" class="btn-secondary btn-sm" (click)="editItem(i)">Edit</button>
+                    <button type="button" class="btn-danger btn-sm" (click)="deleting.set(i)">Delete</button>
+                  </div>
                 </td>
               </tr>
             } @empty {
-              <tr><td colspan="5" class="empty">No items. Use "Add item" to start (for example Notebooks, Chalk, Uniforms).</td></tr>
+              <tr><td colspan="5" class="empty-state">No items. Use "Add item" to start (for example Notebooks, Chalk, Uniforms).</td></tr>
             }
           </tbody>
         </table>
       </div>
+      <app-pager [total]="shown().length" [page]="paging.page()" [pageSize]="paging.pageSize()" unit="items"
+        (pageChange)="paging.goTo($event)" (pageSizeChange)="paging.setPageSize($event)"></app-pager>
     }
   </div>
 
@@ -47,25 +56,27 @@
       <h3 class="card-title">{{ historyItem() ? 'History: ' + historyItem()!.name : 'Recent stock movements' }}</h3>
       @if (historyItem()) { <button type="button" class="btn-secondary btn-sm" (click)="showHistory(null)">Show all</button> }
     </div>
-    <div class="table-scroll">
+    <div class="table-responsive">
       <table class="data-table">
         <thead><tr><th>Date</th><th>Item</th><th>Type</th><th class="num">Quantity</th><th>Supplier / issued to</th><th>Note</th></tr></thead>
         <tbody>
-          @for (m of movements(); track m.id) {
+          @for (m of movePaging.paged(); track m.id) {
             <tr>
-              <td>{{ m.moveDate | date: 'dd MMM yyyy' }}</td>
-              <td>{{ m.itemName }}</td>
-              <td><span class="kind" [class.in]="m.kind === 'IN'">{{ m.kind === 'IN' ? 'In' : 'Out' }}</span></td>
-              <td class="num">{{ m.kind === 'IN' ? '+' : '-' }}{{ m.quantity }} {{ m.unit }}</td>
-              <td>{{ m.party || '-' }}</td>
-              <td>{{ m.note || '-' }}@if (m.unitPrice) { <small>@ {{ m.unitPrice }} each</small> }</td>
+              <td data-label="Date">{{ m.moveDate | date: 'dd MMM yyyy' }}</td>
+              <td data-label="Item" class="fw-medium">{{ m.itemName }}</td>
+              <td data-label="Type"><span class="badge" [class.badge-success]="m.kind === 'IN'" [class.badge-warning]="m.kind !== 'IN'">{{ m.kind === 'IN' ? 'In' : 'Out' }}</span></td>
+              <td data-label="Quantity" class="num">{{ m.kind === 'IN' ? '+' : '-' }}{{ m.quantity }} {{ m.unit }}</td>
+              <td data-label="Supplier / issued to">{{ m.party || '-' }}</td>
+              <td data-label="Note">{{ m.note || '-' }}@if (m.unitPrice) { <small>&#64; {{ m.unitPrice }} each</small> }</td>
             </tr>
           } @empty {
-            <tr><td colspan="6" class="empty">No movements yet.</td></tr>
+            <tr><td colspan="6" class="empty-state">No movements yet.</td></tr>
           }
         </tbody>
       </table>
     </div>
+    <app-pager [total]="movements().length" [page]="movePaging.page()" [pageSize]="movePaging.pageSize()" unit="movements"
+      (pageChange)="movePaging.goTo($event)" (pageSizeChange)="movePaging.setPageSize($event)"></app-pager>
   </div>
 </div>
 

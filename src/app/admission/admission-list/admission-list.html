@@ -10,80 +10,100 @@
   <p class="intro">Parents can apply at <a [href]="applyLink" target="_blank" rel="noopener noreferrer">{{ applyLink }}</a>. Their applications appear here.
     Follow up, then press Admit to add the child to a class as a student.</p>
 
-  <div class="tabs" role="tablist">
-    <button type="button" [class.active]="filter() === null" (click)="setFilter(null)">All ({{ total() }})</button>
-    @for (s of statuses; track s.value) {
-      <button type="button" [class.active]="filter() === s.value" (click)="setFilter(s.value)">{{ s.label }} ({{ counts()[s.value] ?? 0 }})</button>
-    }
-  </div>
-
   <div class="card">
-    <div class="card-body search-row">
-      <input type="search" class="form-input" placeholder="Search by child, father or mobile" [ngModel]="query()" (ngModelChange)="query.set($event)" (keyup.enter)="load()" aria-label="Search applications">
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab" role="tab" [class.active]="filter() === null" [attr.aria-selected]="filter() === null" (click)="setFilter(null)">All ({{ total() }})</button>
+      @for (s of statuses; track s.value) {
+        <button type="button" class="tab" role="tab" [class.active]="filter() === s.value" [attr.aria-selected]="filter() === s.value" (click)="setFilter(s.value)">{{ s.label }} ({{ counts()[s.value] ?? 0 }})</button>
+      }
+    </div>
+
+    <div class="toolbar">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+        </svg>
+        <input type="search" placeholder="Search by child, father or mobile..." [ngModel]="query()" (ngModelChange)="query.set($event)" (keyup.enter)="load()" aria-label="Search applications">
+      </div>
       <button type="button" class="btn-secondary" (click)="load()">Search</button>
     </div>
 
     @if (loading()) {
       <div class="loader-container"><app-loader message="Loading..."></app-loader></div>
     } @else {
-      <ul class="apps">
-        @for (a of items(); track a.id) {
-          <li>
-            <button type="button" class="app-head" (click)="toggle(a)" [attr.aria-expanded]="openId() === a.id">
-              <span class="who"><strong>{{ a.childName }}</strong>
-                <small>{{ a.classLevelName ? 'Class ' + a.classLevelName : 'Class not given' }} &middot; {{ a.mobileNo }} &middot; {{ a.createdOn | date: 'dd MMM' }}
-                  @if (a.source === 'ONLINE') { &middot; online }</small></span>
-              <span class="status" [attr.data-status]="a.status">{{ statusLabel(a.status) }}</span>
-            </button>
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead><tr><th>Child</th><th>Class</th><th>Mobile</th><th>Applied</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            @for (a of paging.paged(); track a.id) {
+              <tr [class.open]="openId() === a.id">
+                <td data-label="Child" class="fw-medium">{{ a.childName }}@if (a.source === 'ONLINE') { <span class="badge badge-info tag">Online</span> }</td>
+                <td data-label="Class">{{ a.classLevelName ? 'Class ' + a.classLevelName : '-' }}</td>
+                <td data-label="Mobile">{{ a.mobileNo }}</td>
+                <td data-label="Applied">{{ a.createdOn | date: 'dd MMM yyyy' }}</td>
+                <td data-label="Status"><span class="badge" [ngClass]="statusClass(a.status)">{{ statusLabel(a.status) }}</span></td>
+                <td data-label="Actions">
+                  <div class="actions">
+                    <button type="button" class="btn-secondary btn-sm" (click)="toggle(a)" [attr.aria-expanded]="openId() === a.id">{{ openId() === a.id ? 'Hide' : 'Manage' }}</button>
+                  </div>
+                </td>
+              </tr>
 
-            @if (openId() === a.id) {
-              <div class="app-body">
-                <dl>
-                  <div><dt>Father</dt><dd>{{ a.fatherName || '-' }}@if (a.fatherOccupation) { ({{ a.fatherOccupation }}) }</dd></div>
-                  <div><dt>Mother</dt><dd>{{ a.motherName || '-' }}</dd></div>
-                  <div><dt>Date of birth</dt><dd>{{ a.dob ? (a.dob | date: 'dd MMM yyyy') : '-' }}</dd></div>
-                  <div><dt>Email</dt><dd>{{ a.email || '-' }}</dd></div>
-                  <div><dt>Previous school</dt><dd>{{ a.previousSchool || '-' }}</dd></div>
-                  <div><dt>Address</dt><dd>{{ a.address || '-' }}</dd></div>
-                  @if (a.message) { <div class="wide"><dt>Message</dt><dd>{{ a.message }}</dd></div> }
-                </dl>
+              @if (openId() === a.id) {
+                <tr class="detail-row">
+                  <td colspan="6">
+                    <div class="app-body">
+                      <dl>
+                        <div><dt>Father</dt><dd>{{ a.fatherName || '-' }}@if (a.fatherOccupation) { ({{ a.fatherOccupation }}) }</dd></div>
+                        <div><dt>Mother</dt><dd>{{ a.motherName || '-' }}</dd></div>
+                        <div><dt>Date of birth</dt><dd>{{ a.dob ? (a.dob | date: 'dd MMM yyyy') : '-' }}</dd></div>
+                        <div><dt>Email</dt><dd>{{ a.email || '-' }}</dd></div>
+                        <div><dt>Previous school</dt><dd>{{ a.previousSchool || '-' }}</dd></div>
+                        <div><dt>Address</dt><dd>{{ a.address || '-' }}</dd></div>
+                        @if (a.message) { <div class="wide"><dt>Message</dt><dd>{{ a.message }}</dd></div> }
+                      </dl>
 
-                @if (a.status === 'ADMITTED') {
-                  <p class="admitted">Admitted as a student. <a routerLink="/students">Open students</a></p>
-                } @else {
-                  <div class="edit-row">
-                    <div class="form-group">
-                      <label [attr.for]="'st-' + a.id">Status</label>
-                      <select [id]="'st-' + a.id" class="form-input" [ngModel]="editStatus()" (ngModelChange)="editStatus.set($event)">
-                        @for (s of statuses; track s.value) {
-                          @if (s.value !== 'ADMITTED') { <option [value]="s.value">{{ s.label }}</option> }
-                        }
-                      </select>
+                      @if (a.status === 'ADMITTED') {
+                        <p class="admitted">Admitted as a student. <a routerLink="/students">Open students</a></p>
+                      } @else {
+                        <div class="edit-row">
+                          <div class="form-group">
+                            <label [attr.for]="'st-' + a.id">Status</label>
+                            <select [id]="'st-' + a.id" class="form-input" [ngModel]="editStatus()" (ngModelChange)="editStatus.set($event)">
+                              @for (s of statuses; track s.value) {
+                                @if (s.value !== 'ADMITTED') { <option [value]="s.value">{{ s.label }}</option> }
+                              }
+                            </select>
+                          </div>
+                          <div class="form-group">
+                            <label [attr.for]="'fu-' + a.id">Follow up on</label>
+                            <input [id]="'fu-' + a.id" type="date" class="form-input" [ngModel]="editFollowUp()" (ngModelChange)="editFollowUp.set($event)">
+                          </div>
+                        </div>
+                        <div class="form-group">
+                          <label [attr.for]="'nt-' + a.id">Notes</label>
+                          <textarea [id]="'nt-' + a.id" rows="2" maxlength="500" class="form-input" [ngModel]="editNotes()" (ngModelChange)="editNotes.set($event)"></textarea>
+                        </div>
+                        <div class="row-actions">
+                          <a class="btn-secondary btn-sm" [href]="'tel:' + a.mobileNo">Call</a>
+                          <a class="btn-secondary btn-sm" [href]="whatsapp(a)" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+                          <button type="button" class="btn-danger btn-sm" (click)="deleting.set(a)">Delete</button>
+                          <button type="button" class="btn-secondary btn-sm" (click)="save(a)" [disabled]="isSaving()">Save</button>
+                          <button type="button" class="btn-primary btn-sm" (click)="askAdmit(a)">Admit</button>
+                        </div>
+                      }
                     </div>
-                    <div class="form-group">
-                      <label [attr.for]="'fu-' + a.id">Follow up on</label>
-                      <input [id]="'fu-' + a.id" type="date" class="form-input" [ngModel]="editFollowUp()" (ngModelChange)="editFollowUp.set($event)">
-                    </div>
-                  </div>
-                  <div class="form-group">
-                    <label [attr.for]="'nt-' + a.id">Notes</label>
-                    <textarea [id]="'nt-' + a.id" rows="2" maxlength="500" class="form-input" [ngModel]="editNotes()" (ngModelChange)="editNotes.set($event)"></textarea>
-                  </div>
-                  <div class="row-actions">
-                    <a class="btn-secondary btn-sm" [href]="'tel:' + a.mobileNo">Call</a>
-                    <a class="btn-secondary btn-sm" [href]="whatsapp(a)" target="_blank" rel="noopener noreferrer">WhatsApp</a>
-                    <button type="button" class="btn-secondary btn-sm" (click)="deleting.set(a)">Delete</button>
-                    <button type="button" class="btn-secondary btn-sm" (click)="save(a)" [disabled]="isSaving()">Save</button>
-                    <button type="button" class="btn-primary btn-sm" (click)="askAdmit(a)">Admit</button>
-                  </div>
-                }
-              </div>
+                  </td>
+                </tr>
+              }
+            } @empty {
+              <tr><td colspan="6" class="empty-state">No applications here yet.</td></tr>
             }
-          </li>
-        } @empty {
-          <li class="empty">No applications here yet.</li>
-        }
-      </ul>
+          </tbody>
+        </table>
+      </div>
+      <app-pager [total]="items().length" [page]="paging.page()" [pageSize]="paging.pageSize()" unit="applications"
+        (pageChange)="paging.goTo($event)" (pageSizeChange)="paging.setPageSize($event)"></app-pager>
     }
   </div>
 </div>

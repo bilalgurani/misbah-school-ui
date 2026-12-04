@@ -29,21 +29,26 @@
     @if (loading()) {
       <div class="loader-container"><app-loader message="Loading..."></app-loader></div>
     } @else {
-      <div class="table-scroll">
+      <div class="table-responsive">
         <table class="data-table">
-          <thead><tr><th>Name</th><th>Purpose</th><th>To meet</th><th>In</th><th>Out</th><th></th></tr></thead>
+          <thead><tr><th>Name</th><th>Purpose</th><th>To meet</th><th>In</th><th>Out</th><th>Actions</th></tr></thead>
           <tbody>
             @for (v of visitors(); track v.id) {
               <tr>
-                <td><strong>{{ v.visitorName }}</strong><small>{{ v.mobileNo }}@if (v.people > 1) { &middot; {{ v.people }} people }</small></td>
-                <td>{{ v.purpose }}@if (v.notes) { <small>{{ v.notes }}</small> }</td>
-                <td>{{ v.meetingWith || '-' }}</td>
-                <td>{{ v.inTime | date: 'shortTime' }}</td>
-                <td>@if (v.outTime) { {{ v.outTime | date: 'shortTime' }} } @else { <button type="button" class="btn-secondary btn-sm" (click)="out(v)">Mark out</button> }</td>
-                <td><button type="button" class="btn-secondary btn-sm" (click)="deleting.set(v)">Delete</button></td>
+                <td data-label="Name" class="fw-medium">{{ v.visitorName }}<small>{{ v.mobileNo }}@if (v.people > 1) { &middot; {{ v.people }} people }</small></td>
+                <td data-label="Purpose">{{ v.purpose }}@if (v.notes) { <small>{{ v.notes }}</small> }</td>
+                <td data-label="To meet">{{ v.meetingWith || '-' }}</td>
+                <td data-label="In">{{ v.inTime | date: 'shortTime' }}</td>
+                <td data-label="Out">@if (v.outTime) { {{ v.outTime | date: 'shortTime' }} } @else { <span class="badge badge-warning">Inside</span> }</td>
+                <td data-label="Actions">
+                  <div class="actions">
+                    @if (!v.outTime) { <button type="button" class="btn-primary btn-sm" (click)="out(v)">Mark out</button> }
+                    <button type="button" class="btn-danger btn-sm" (click)="deleting.set(v)">Delete</button>
+                  </div>
+                </td>
               </tr>
             } @empty {
-              <tr><td colspan="6" class="empty">No visitors on this date.</td></tr>
+              <tr><td colspan="6" class="empty-state">No visitors on this date.</td></tr>
             }
           </tbody>
         </table>
