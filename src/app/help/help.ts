@@ -54,6 +54,20 @@ export class Help {
       ],
     },
     {
+      title: 'Spot students at risk of dropping out',
+      steps: [
+        'Open Attendance > Attendance Watch. Students who are absent several days in a row, or whose attendance is low, are listed automatically.',
+        'Choose "Girls only" to watch girls separately; the cards compare girls\' and boys\' attendance.',
+        'Press Call, or Message parent to send a ready-made WhatsApp or SMS. Tick "Add scholarship information" to include your own scholarship note.',
+      ],
+    },
+    {
+      title: 'Send a child\'s result to the parent',
+      steps: [
+        'Open Report Card, choose the student, then press WhatsApp parent or SMS parent. The latest exam result and attendance are filled in.',
+      ],
+    },
+    {
       title: 'Add a discount or late fine',
       adminOnly: true,
       steps: [

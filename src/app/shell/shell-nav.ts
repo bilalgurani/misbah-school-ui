@@ -61,6 +61,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'Daily Report', path: '/reports/attendance', role: 'ADMIN' },
       { label: 'Monthly Register', path: '/reports/attendance/monthly' },
       { label: 'Student History', path: '/reports/attendance/student' },
+      { label: 'Attendance Watch', path: '/reports/attendance/watch' },
       { label: 'Holidays', path: '/calendar/holidays' },
     ],
   },

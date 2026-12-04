@@ -1,0 +1,117 @@
+@use '../../../shared/styles/parts' as p;
+
+@include p.layout;
+@include p.buttons;
+@include p.form;
+@include p.modal;
+@include p.table;
+@include p.alert;
+@include p.stats;
+
+.intro,
+.note {
+  margin: 0 0 1rem;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.filters {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: 1fr;
+
+  @media (min-width: 640px) {
+    grid-template-columns: 2fr 2fr 1fr 1fr;
+  }
+}
+
+.stat-grid {
+  grid-template-columns: repeat(2, 1fr);
+
+  @media (min-width: 900px) {
+    grid-template-columns: repeat(5, 1fr);
+  }
+
+  small {
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+  }
+}
+
+.card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 1rem 1rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+
+  .card-title {
+    padding: 0;
+  }
+}
+
+.seg {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+
+  button {
+    min-height: 36px;
+    padding: 0 0.9rem;
+    border: none;
+    background: var(--card);
+    color: var(--foreground);
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+
+    &.active {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      font-weight: 600;
+    }
+  }
+}
+
+.data-table {
+  small {
+    display: block;
+    color: var(--muted-foreground);
+    font-weight: 400;
+  }
+
+  .reasons {
+    margin: 0;
+    padding-left: 1rem;
+    font-size: 0.85rem;
+  }
+
+  .actions {
+    justify-content: flex-end;
+  }
+}
+
+.wide-modal {
+  @media (min-width: 640px) {
+    max-width: 560px;
+  }
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.85rem;
+
+  &.warn {
+    color: var(--destructive);
+  }
+}
+
+textarea.form-input {
+  min-height: 90px;
+  resize: vertical;
+}

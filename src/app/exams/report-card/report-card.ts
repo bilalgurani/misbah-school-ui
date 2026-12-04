@@ -1,8 +1,10 @@
 import { Component, OnDestroy, computed, inject, OnInit, signal } from '@angular/core';
 import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
+import { normalizePhone, progressText, smsLink, whatsappLink } from '../../messaging/utils/parent-message.util';
 import { ExamService, ReportCardData, ReportCardExam, ReportCardSubject } from '../exam.service';
 import { StudentService } from '../../students/student.service';
 import { AcademicYearService } from '../../academics/services/academic-year.service';
@@ -59,6 +61,7 @@ export class ReportCard implements OnInit, OnDestroy {
   private attendanceApi = inject(AttendanceApiService);
   private progressService = inject(ProgressService);
   private register = inject(AttendanceRegisterService);
+  private sanitizer = inject(DomSanitizer);
   protected school = inject(SchoolConfigService);
 
   // Attendance for the single student shown; null when it can't be read (the card then just leaves it out).
@@ -89,6 +92,22 @@ export class ReportCard implements OnInit, OnDestroy {
   selectedName = computed(() => {
     const id = this.studentId();
     return this.card()?.name ?? this.students().find(s => s.id === id)?.name ?? '';
+  });
+
+  // WhatsApp / SMS links with the latest finished exam (and attendance, when known) for the parent. Null without a valid number.
+  parentLinks = computed<{ whatsapp: SafeUrl; sms: SafeUrl } | null>(() => {
+    const c = this.card();
+    if (!c) return null;
+    const exam = [...c.exams].reverse().find(e => e.result !== 'INCOMPLETE');
+    const phone = normalizePhone(this.students().find(s => s.id === c.studentId)?.mobileNo);
+    if (!exam || !phone) return null;
+    const text = progressText(c.name, c.className, exam.name, exam.percentage, exam.grade, exam.rank, exam.classSize,
+      this.attendance()?.attendancePct ?? null, this.school.schoolName());
+    // The phone is digits only and the text is URL-encoded, so these links are safe to trust.
+    return {
+      whatsapp: this.sanitizer.bypassSecurityTrustUrl(whatsappLink(phone, text)),
+      sms: this.sanitizer.bypassSecurityTrustUrl(smsLink(phone, text)),
+    };
   });
 
   // Everything a card needs on screen, worked out once per card (the page can show many cards at once).

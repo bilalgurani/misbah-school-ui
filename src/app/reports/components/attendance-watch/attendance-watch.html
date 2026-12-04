@@ -1,0 +1,139 @@
+<div class="page-container">
+  <div class="page-header">
+    <h2>Attendance Watch</h2>
+  </div>
+
+  <p class="intro">Students who may be at risk of dropping out, found automatically from attendance. A student is flagged when
+    absent {{ streakDays() }} or more school days in a row, when attendance for the year is below {{ minPercent() }}%,
+    or when attendance has dropped sharply in the last few days. Call or message the parents early, before the child leaves.</p>
+
+  <div class="card">
+    <div class="card-body filters">
+      <div class="form-group">
+        <label for="w-class">Class</label>
+        <select id="w-class" class="form-input" [ngModel]="sectionId()" (ngModelChange)="onSection($event)">
+          <option [ngValue]="null">All classes</option>
+          @for (s of sections(); track s.id) { <option [ngValue]="s.id">{{ s.displayName }}</option> }
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="w-gender">Students</label>
+        <select id="w-gender" class="form-input" [ngModel]="gender()" (ngModelChange)="onGender($event)">
+          <option value="">Girls and boys</option>
+          <option value="F">Girls only</option>
+          <option value="M">Boys only</option>
+        </select>
+      </div>
+      <div class="form-group small">
+        <label for="w-min">Attendance below %</label>
+        <input id="w-min" type="number" min="1" max="100" class="form-input" [ngModel]="minPercent()" (change)="onNumber('min', $any($event.target).value)">
+      </div>
+      <div class="form-group small">
+        <label for="w-streak">Absent days in a row</label>
+        <input id="w-streak" type="number" min="2" max="30" class="form-input" [ngModel]="streakDays()" (change)="onNumber('streak', $any($event.target).value)">
+      </div>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="card"><div class="loader-container"><app-loader message="Checking attendance..."></app-loader></div></div>
+  } @else if (failed()) {
+    <div class="alert alert-error" role="alert">The watch list could not be loaded. Try again.</div>
+  } @else if (report(); as r) {
+    <div class="stat-grid">
+      <div class="stat-card"><span class="stat-label">Students checked</span><span class="stat-value">{{ r.studentCount }}</span></div>
+      <div class="stat-card" [class.danger]="r.flaggedCount > 0"><span class="stat-label">Flagged</span><span class="stat-value">{{ r.flaggedCount }}</span></div>
+      <div class="stat-card" [class.danger]="r.highCount > 0"><span class="stat-label">High risk</span><span class="stat-value">{{ r.highCount }}</span></div>
+      <div class="stat-card">
+        <span class="stat-label">Girls attendance</span>
+        <span class="stat-value">{{ girls() ? (girls()!.percent === null ? '-' : girls()!.percent + '%') : '-' }}</span>
+        @if (girls(); as g) { <small>{{ g.students }} girls, {{ g.flagged }} flagged</small> }
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Boys attendance</span>
+        <span class="stat-value">{{ boys() ? (boys()!.percent === null ? '-' : boys()!.percent + '%') : '-' }}</span>
+        @if (boys(); as b) { <small>{{ b.students }} boys, {{ b.flagged }} flagged</small> }
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h3 class="card-title">Students to follow up</h3>
+        <div class="seg" role="group" aria-label="Risk level">
+          <button type="button" [class.active]="riskFilter() === 'ALL'" (click)="riskFilter.set('ALL')">All ({{ r.flaggedCount }})</button>
+          <button type="button" [class.active]="riskFilter() === 'HIGH'" (click)="riskFilter.set('HIGH')">High risk ({{ r.highCount }})</button>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr><th>Student</th><th>Risk</th><th class="num">Attendance</th><th class="num">Absent in a row</th><th>Last present</th><th>Why flagged</th><th>Actions</th></tr>
+          </thead>
+          <tbody>
+            @for (s of paging.paged(); track s.id) {
+              <tr>
+                <td data-label="Student" class="fw-medium">{{ s.name }}<small>{{ s.className }} &middot; {{ genderLabel(s.gender) }}</small></td>
+                <td data-label="Risk"><span class="badge" [class.badge-danger]="s.risk === 'HIGH'" [class.badge-warning]="s.risk === 'MEDIUM'">{{ s.risk === 'HIGH' ? 'High' : 'Medium' }}</span></td>
+                <td data-label="Attendance" class="num">{{ s.percent === null ? '-' : s.percent + '%' }}</td>
+                <td data-label="Absent in a row" class="num">{{ s.streak }}</td>
+                <td data-label="Last present">{{ s.lastPresent ? (s.lastPresent | date: 'dd MMM') : 'Not in recent weeks' }}</td>
+                <td data-label="Why flagged"><ul class="reasons">@for (x of s.reasons; track x) { <li>{{ x }}</li> }</ul></td>
+                <td data-label="Actions">
+                  <div class="actions">
+                    @if (s.mobileNo) { <a class="btn-secondary btn-sm" [href]="'tel:' + s.mobileNo">Call</a> }
+                    <button type="button" class="btn-primary btn-sm" (click)="openMessage(s)">Message parent</button>
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="7" class="empty-state">{{ r.studentCount === 0 ? 'No students found.' : 'No student needs follow-up right now.' }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-pager [total]="shown().length" [page]="paging.page()" [pageSize]="paging.pageSize()" unit="students"
+        (pageChange)="paging.goTo($event)" (pageSizeChange)="paging.setPageSize($event)"></app-pager>
+    </div>
+
+    <p class="note">Counted from {{ r.from | date: 'dd MMM yyyy' }} to {{ r.to | date: 'dd MMM yyyy' }}. School holidays and
+      days before attendance tracking began are not counted.</p>
+  }
+</div>
+
+@if (target(); as t) {
+  <div class="modal-backdrop" (click)="closeMessage()">
+    <div class="modal-card wide-modal" role="dialog" aria-modal="true" aria-labelledby="msg-title" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 id="msg-title">Message parent of {{ t.name }}</h3>
+        <button type="button" class="close-btn" (click)="closeMessage()" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="m-text">Message (you can edit it)</label>
+          <textarea id="m-text" rows="5" class="form-input" [ngModel]="message()" (ngModelChange)="message.set($event)"></textarea>
+        </div>
+
+        <label class="check-row"><input type="checkbox" [checked]="addScholarship()" (change)="addScholarship.set(!addScholarship())"> Add scholarship information</label>
+        @if (addScholarship()) {
+          <div class="form-group">
+            <label for="m-sch">Scholarship information (saved on this device)</label>
+            <textarea id="m-sch" rows="3" class="form-input" placeholder="For example: Scholarships are available for eligible girls. Please contact the school office for details and the last date."
+              [ngModel]="scholarshipNote()" (ngModelChange)="saveScholarship($event)"></textarea>
+          </div>
+        }
+
+        @if (phone()) {
+          <p class="hint">Opens your own WhatsApp or SMS app with the parent's number and this message ready to send.</p>
+        } @else {
+          <p class="hint warn">No valid mobile number is saved for this student. Add one in the student's record.</p>
+        }
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" (click)="closeMessage()">Close</button>
+        @if (whatsapp(); as w) { <a class="btn-primary" [href]="w" target="_blank" rel="noopener noreferrer">WhatsApp</a> }
+        @if (sms(); as m) { <a class="btn-secondary" [href]="m">SMS</a> }
+      </div>
+    </div>
+  </div>
+}

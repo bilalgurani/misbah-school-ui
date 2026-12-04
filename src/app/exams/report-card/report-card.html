@@ -237,6 +237,10 @@
     <h2>Report Card</h2>
     <div class="header-actions">
       @if (mode() === 'student' && card() && card()!.exams.length > 0) {
+        @if (parentLinks(); as links) {
+          <a class="btn-secondary" [href]="links.whatsapp" target="_blank" rel="noopener noreferrer">WhatsApp parent</a>
+          <a class="btn-secondary" [href]="links.sms">SMS parent</a>
+        }
         <button type="button" class="btn-primary" (click)="print()">Print</button>
       }
       @if (mode() === 'class' && classCards().length > 0) {

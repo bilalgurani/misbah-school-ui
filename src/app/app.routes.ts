@@ -73,6 +73,7 @@ export const routes: Routes = [
       { path: 'reports/attendance', component: AttendanceReportComponent, canActivate: [AuthGuards.roleGuard('ADMIN')] },
       { path: 'reports/attendance/monthly', loadComponent: () => import('./reports/components/monthly-attendance-report/monthly-attendance-report').then(m => m.MonthlyAttendanceReport) },
       { path: 'reports/attendance/student', loadComponent: () => import('./reports/components/student-attendance-report/student-attendance-report').then(m => m.StudentAttendanceReport) },
+      { path: 'reports/attendance/watch', loadComponent: () => import('./reports/components/attendance-watch/attendance-watch').then(m => m.AttendanceWatch) },
 
       { path: 'calendar/holidays', loadComponent: () => import('./calendar/holidays/holidays').then(m => m.Holidays) },
       { path: 'admin/audit-log', loadComponent: () => import('./admin-tools/audit-log/audit-log').then(m => m.AuditLog), canActivate: [AuthGuards.roleGuard('ADMIN')] },
