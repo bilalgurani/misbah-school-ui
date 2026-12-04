@@ -147,6 +147,39 @@ export interface LeaveAdjustment {
   createdBy: string | null;
 }
 
+export interface CoverTeacher {
+  teacherId: number;
+  teacherName: string;
+  periodsThatDay: number;
+}
+
+export interface CoverLesson {
+  date: string;
+  entryId: number;
+  classSectionId: number;
+  className: string;
+  periodName: string;
+  startTime: string;
+  endTime: string;
+  subjectName: string;
+  substituteTeacherId: number | null;
+  substituteTeacherName: string | null;
+  freeTeachers: CoverTeacher[];
+}
+
+export interface LeaveCover {
+  teacherId: number;
+  teacherName: string;
+  truncated: boolean;
+  lessons: CoverLesson[];
+}
+
+export interface CoverAssignment {
+  entryId: number;
+  date: string;
+  substituteTeacherId: number;
+}
+
 export interface OnLeaveEntry {
   requestId: number;
   teacherId: number;
@@ -209,8 +242,12 @@ export class LeaveService {
     return this.http.get<LeaveRequestPage>(`${this.apiUrl}/requests`, { params });
   }
 
-  approve(id: number, note?: string): Observable<LeaveRequest> {
-    return this.http.post<LeaveRequest>(`${this.apiUrl}/requests/${id}/approve`, { note: note || null });
+  approve(id: number, note?: string, covers: CoverAssignment[] = []): Observable<LeaveRequest> {
+    return this.http.post<LeaveRequest>(`${this.apiUrl}/requests/${id}/approve`, { note: note || null, covers });
+  }
+
+  getCover(id: number): Observable<LeaveCover> {
+    return this.http.get<LeaveCover>(`${this.apiUrl}/requests/${id}/cover`);
   }
 
   reject(id: number, note: string): Observable<LeaveRequest> {

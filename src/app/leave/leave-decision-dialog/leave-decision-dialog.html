@@ -31,6 +31,53 @@
         }
       </div>
 
+      @if (mode() === 'approve') {
+        <section class="cover" aria-label="Classes affected">
+          <h4>Classes affected</h4>
+          @if (coverLoading()) {
+            <p class="muted">Checking the timetable...</p>
+          } @else if (coverFailed()) {
+            <p class="muted">Couldn't check the timetable. You can still approve and arrange cover later under Timetable &gt; Cover for Absent Teachers.</p>
+          } @else if (lessonCount() === 0) {
+            <p class="muted">No lessons are affected. {{ request().teacherName }} has no classes in the timetable on these dates.</p>
+          } @else {
+            @for (g of groups(); track g.date) {
+              <div class="cover-day">
+                <div class="cover-date">{{ g.date | date: 'EEE, dd MMM yyyy' }}</div>
+                @for (l of g.lessons; track l.entryId) {
+                  <div class="cover-row">
+                    <div class="what">
+                      <strong>{{ l.className }}</strong> &middot; {{ l.subjectName }}
+                      <small>{{ l.periodName }} ({{ time(l.startTime) }}&ndash;{{ time(l.endTime) }})</small>
+                    </div>
+                    @if (l.freeTeachers.length > 0) {
+                      <select class="form-input" [attr.aria-label]="'Cover teacher for ' + l.className + ' ' + l.periodName"
+                        [ngModel]="picks()[key(l)]" (ngModelChange)="pick(l, $event)">
+                        <option [ngValue]="null">No cover yet</option>
+                        @for (t of l.freeTeachers; track t.teacherId) {
+                          <option [ngValue]="t.teacherId">{{ t.teacherName }} ({{ t.periodsThatDay }} periods that day)</option>
+                        }
+                      </select>
+                    } @else {
+                      <span class="none">No teacher is free for this period</span>
+                    }
+                  </div>
+                }
+              </div>
+            }
+            @if (cover()?.truncated) {
+              <p class="muted">Only the first days are shown. Arrange cover for the later dates under Timetable &gt; Cover for Absent Teachers.</p>
+            }
+            <div class="cover-summary" [class.warn]="uncoveredCount() > 0" role="status">
+              {{ coveredCount() }} of {{ lessonCount() }} lesson(s) covered.
+              @if (uncoveredCount() > 0) {
+                {{ uncoveredCount() }} will have no teacher unless you arrange cover later. You can still approve.
+              }
+            </div>
+          }
+        </section>
+      }
+
       <div class="form-group">
         <label for="decision-note">Note {{ mode() === 'reject' ? '(required)' : '(optional)' }}</label>
         <textarea id="decision-note" rows="3" maxlength="500" class="form-input" [ngModel]="note()"
@@ -42,9 +89,9 @@
       </div>
     </div>
     <div class="modal-footer">
-      <button type="button" class="btn-secondary" [disabled]="isSaving()" (click)="close()">Close</button>
-      <button type="button" [class]="mode() === 'approve' ? 'btn-primary' : 'btn-danger'" [disabled]="isSaving()" (click)="submit()">
-        {{ isSaving() ? 'Saving...' : (mode() === 'approve' ? 'Approve' : 'Reject') }}
+      <button type="button" class="btn-secondary" [disabled]="isSaving()" (click)="close()">{{ mode() === 'approve' ? "Don't approve" : 'Close' }}</button>
+      <button type="button" [class]="mode() === 'approve' ? 'btn-primary' : 'btn-danger'" [disabled]="isSaving() || coverLoading()" (click)="submit()">
+        {{ isSaving() ? 'Saving...' : (mode() === 'approve' ? (uncoveredCount() > 0 ? 'Approve anyway' : 'Approve') : 'Reject') }}
       </button>
     </div>
   </div>

@@ -1,6 +1,8 @@
 // src/app/auth/auth.guard.ts
 import { inject } from '@angular/core';
 import { CanActivateChildFn, CanActivateFn, Router } from '@angular/router';
+import { map } from 'rxjs';
+import { ModulesService, moduleForPath } from '../platform/modules.service';
 import { AuthService } from './auth.service';
 
 export class AuthGuards {
@@ -41,6 +43,26 @@ export class AuthGuards {
     }
 
     return true;
+  };
+
+  // Pages of a module the school's plan has switched off go back to the dashboard.
+  static moduleGuard: CanActivateChildFn = (_route, state) => {
+    const modules = inject(ModulesService);
+    const router = inject(Router);
+
+    const key = moduleForPath(state.url);
+    if (!key) {
+      return true;
+    }
+    return modules.ensureLoaded().pipe(map(() => (modules.isOn(key) ? true : router.createUrlTree(['/dashboard']))));
+  };
+
+  // Only the platform owner may open the module switches.
+  static superAdminGuard: CanActivateFn = () => {
+    const modules = inject(ModulesService);
+    const router = inject(Router);
+
+    return modules.ensureLoaded().pipe(map(() => (modules.superAdmin() ? true : router.createUrlTree(['/dashboard']))));
   };
 
   static roleGuard = (...allowedRoles: string[]): CanActivateFn => {

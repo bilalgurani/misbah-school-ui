@@ -36,7 +36,7 @@ export const routes: Routes = [
     path: '',
     component: Shell,
     canActivate: [AuthGuards.authGuard],   // guard runs once, on the parent
-    canActivateChild: [AuthGuards.passwordChangeGuard],
+    canActivateChild: [AuthGuards.passwordChangeGuard, AuthGuards.moduleGuard],
     children: [
       {path: 'register', component: Register, canActivate: [AuthGuards.roleGuard('ADMIN')]},
       { path: 'change-password', component: ChangePassword },
@@ -101,6 +101,8 @@ export const routes: Routes = [
       { path: 'front-desk/visitors', loadComponent: () => import('./front-desk/visitors/visitors').then(m => m.Visitors), canActivate: [AuthGuards.roleGuard('ADMIN')] },
       { path: 'front-desk/calls', loadComponent: () => import('./front-desk/calls/calls').then(m => m.Calls), canActivate: [AuthGuards.roleGuard('ADMIN')] },
       { path: 'stock', loadComponent: () => import('./stock/stock').then(m => m.Stock), canActivate: [AuthGuards.roleGuard('ADMIN')] },
+
+      { path: 'platform/modules', loadComponent: () => import('./platform/platform-modules/platform-modules').then(m => m.PlatformModules), canActivate: [AuthGuards.roleGuard('ADMIN'), AuthGuards.superAdminGuard] },
 
       { path: 'exams/setup', loadComponent: () => import('./exams/exam-setup/exam-setup').then(m => m.ExamSetup), canActivate: [AuthGuards.roleGuard('ADMIN')] },
       { path: 'exams/marks', loadComponent: () => import('./exams/marks-entry/marks-entry').then(m => m.MarksEntry) },

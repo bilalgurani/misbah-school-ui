@@ -9,6 +9,10 @@ export interface NavLinkItem {
   path: string;
   /** Only this role sees it; everyone signed in sees it when empty. */
   role?: NavRole;
+  /** Optional module this page belongs to; hidden when the school's plan switches that module off. */
+  module?: string;
+  /** Only the platform owner (super admin) sees it. */
+  superAdminOnly?: boolean;
   /** Other pages that belong to this entry, so it stays highlighted on them. */
   match?: string[];
 }
@@ -43,7 +47,7 @@ export { ICON as NAV_ICONS };
 /** Single links above the groups. */
 export const NAV_TOP_LINKS: NavTopLink[] = [
   { label: 'Home', path: '/dashboard', icon: ICON.home },
-  { label: 'My Leave', path: '/leave/my', icon: ICON.calendar, role: 'TEACHER' },
+  { label: 'My Leave', path: '/leave/my', icon: ICON.calendar, role: 'TEACHER', module: 'leave' },
 ];
 
 export const NAV_GROUPS: NavGroup[] = [
@@ -53,7 +57,7 @@ export const NAV_GROUPS: NavGroup[] = [
     icon: ICON.attendance,
     items: [
       { label: 'Take Attendance', path: '/student-attendance' },
-      { label: "Teachers' Attendance", path: '/teacher-attendance', role: 'ADMIN' },
+      { label: "Teachers' Attendance", path: '/teacher-attendance', role: 'ADMIN', module: 'teacher_attendance' },
       { label: 'Daily Report', path: '/reports/attendance', role: 'ADMIN' },
       { label: 'Monthly Register', path: '/reports/attendance/monthly' },
       { label: 'Student History', path: '/reports/attendance/student' },
@@ -65,9 +69,9 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Timetable',
     icon: ICON.calendar,
     items: [
-      { label: 'Timetable', path: '/timetable' },
-      { label: 'Cover for Absent Teachers', path: '/timetable/substitutions', role: 'ADMIN' },
-      { label: 'Timetable Setup', path: '/timetable/setup', role: 'ADMIN' },
+      { label: 'Timetable', path: '/timetable', module: 'timetable' },
+      { label: 'Cover for Absent Teachers', path: '/timetable/substitutions', role: 'ADMIN', module: 'timetable' },
+      { label: 'Timetable Setup', path: '/timetable/setup', role: 'ADMIN', module: 'timetable' },
     ],
   },
   {
@@ -87,9 +91,9 @@ export const NAV_GROUPS: NavGroup[] = [
     icon: ICON.staff,
     items: [
       { label: 'All Teachers', path: '/teachers', role: 'ADMIN', match: ['/teachers/add', '/teachers/add-many', '/teachers/edit'] },
-      { label: 'Leave Requests', path: '/leave/requests', role: 'ADMIN' },
-      { label: 'Monthly Payroll', path: '/payroll', role: 'ADMIN', match: ['/payroll/payslips'] },
-      { label: 'Staff Salaries', path: '/payroll/staff', role: 'ADMIN' },
+      { label: 'Leave Requests', path: '/leave/requests', role: 'ADMIN', module: 'leave' },
+      { label: 'Monthly Payroll', path: '/payroll', role: 'ADMIN', module: 'payroll', match: ['/payroll/payslips'] },
+      { label: 'Staff Salaries', path: '/payroll/staff', role: 'ADMIN', module: 'payroll' },
     ],
   },
   {
@@ -97,10 +101,10 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Front Desk',
     icon: ICON.admin,
     items: [
-      { label: 'Admissions', path: '/admission', role: 'ADMIN' },
-      { label: 'Visitor Book', path: '/front-desk/visitors', role: 'ADMIN' },
-      { label: 'Phone Call Log', path: '/front-desk/calls', role: 'ADMIN' },
-      { label: 'Stock', path: '/stock', role: 'ADMIN' },
+      { label: 'Admissions', path: '/admission', role: 'ADMIN', module: 'admission' },
+      { label: 'Visitor Book', path: '/front-desk/visitors', role: 'ADMIN', module: 'front_desk' },
+      { label: 'Phone Call Log', path: '/front-desk/calls', role: 'ADMIN', module: 'front_desk' },
+      { label: 'Stock', path: '/stock', role: 'ADMIN', module: 'stock' },
     ],
   },
   {
@@ -108,11 +112,11 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Marks & Report Cards',
     icon: ICON.report,
     items: [
-      { label: 'Enter Marks', path: '/exams/marks' },
-      { label: 'Class Results', path: '/exams/results' },
-      { label: 'Skills & Remarks', path: '/progress/assess' },
-      { label: 'Report Card', path: '/exams/report-card' },
-      { label: 'Progress Card', path: '/progress/card', match: ['/progress/cards'] },
+      { label: 'Enter Marks', path: '/exams/marks', module: 'exams' },
+      { label: 'Class Results', path: '/exams/results', module: 'exams' },
+      { label: 'Skills & Remarks', path: '/progress/assess', module: 'progress' },
+      { label: 'Report Card', path: '/exams/report-card', module: 'exams' },
+      { label: 'Progress Card', path: '/progress/card', module: 'progress', match: ['/progress/cards'] },
     ],
   },
   {
@@ -120,10 +124,10 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Fees & Accounts',
     icon: ICON.card,
     items: [
-      { label: 'Collect Fee', path: '/fees/collect', role: 'ADMIN', match: ['/fees/receipt'] },
-      { label: 'Pending Fees', path: '/fees/dues', role: 'ADMIN' },
-      { label: 'Demand Bills & Fines', path: '/fees/demand-bill', role: 'ADMIN' },
-      { label: 'Income & Expenses', path: '/financials', role: 'ADMIN' },
+      { label: 'Collect Fee', path: '/fees/collect', role: 'ADMIN', module: 'fees', match: ['/fees/receipt'] },
+      { label: 'Pending Fees', path: '/fees/dues', role: 'ADMIN', module: 'fees' },
+      { label: 'Demand Bills & Fines', path: '/fees/demand-bill', role: 'ADMIN', module: 'fees' },
+      { label: 'Income & Expenses', path: '/financials', role: 'ADMIN', module: 'accounts' },
     ],
   },
   {
@@ -133,10 +137,10 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: 'Classes & Sections', path: '/classes', role: 'ADMIN' },
       { label: 'Academic Years', path: '/academic-years', role: 'ADMIN' },
-      { label: 'Exams & Subjects', path: '/exams/setup', role: 'ADMIN' },
-      { label: 'Fee Structure', path: '/fees/setup', role: 'ADMIN' },
-      { label: 'Skills to Rate', path: '/progress/criteria', role: 'ADMIN' },
-      { label: 'Leave Types', path: '/leave/settings', role: 'ADMIN' },
+      { label: 'Exams & Subjects', path: '/exams/setup', role: 'ADMIN', module: 'exams' },
+      { label: 'Fee Structure', path: '/fees/setup', role: 'ADMIN', module: 'fees' },
+      { label: 'Skills to Rate', path: '/progress/criteria', role: 'ADMIN', module: 'progress' },
+      { label: 'Leave Types', path: '/leave/settings', role: 'ADMIN', module: 'leave' },
     ],
   },
   {
@@ -146,6 +150,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: 'Activity Log', path: '/admin/audit-log', role: 'ADMIN' },
       { label: 'Backup', path: '/admin/backup', role: 'ADMIN' },
+      { label: 'Platform: Modules', path: '/platform/modules', role: 'ADMIN', superAdminOnly: true },
     ],
   },
 ];
@@ -155,6 +160,7 @@ export interface BottomTab {
   path: string;
   icon: string;
   role?: NavRole;
+  module?: string;
   /** Path prefixes that keep this tab highlighted. */
   within: string[];
 }
@@ -164,6 +170,6 @@ export const BOTTOM_TABS: BottomTab[] = [
   { label: 'Home', path: '/dashboard', icon: ICON.home, within: ['/dashboard'] },
   { label: 'Attendance', path: '/student-attendance', icon: ICON.attendance, within: ['/student-attendance', '/teacher-attendance', '/reports/attendance', '/calendar'] },
   { label: 'Students', path: '/students', icon: ICON.students, within: ['/students', '/promote-students'] },
-  { label: 'Marks', path: '/exams/marks', icon: ICON.marks, role: 'TEACHER', within: ['/exams', '/progress'] },
-  { label: 'Fees', path: '/fees/collect', icon: ICON.card, role: 'ADMIN', within: ['/fees', '/financials'] },
+  { label: 'Marks', path: '/exams/marks', icon: ICON.marks, role: 'TEACHER', module: 'exams', within: ['/exams', '/progress'] },
+  { label: 'Fees', path: '/fees/collect', icon: ICON.card, role: 'ADMIN', module: 'fees', within: ['/fees', '/financials'] },
 ];

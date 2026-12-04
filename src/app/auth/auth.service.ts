@@ -4,6 +4,7 @@ import { inject, Injectable, signal, computed } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, Observable, of, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { ModulesService } from '../platform/modules.service';
 
 export interface LoginRequest {
   username: string;
@@ -52,7 +53,7 @@ export class AuthService {
   
   private http = inject(HttpClient);
   private router = inject(Router);
-  
+  private modules = inject(ModulesService);
   private apiUrl = `${environment.apiUrl}/auth`;
 
   constructor() {
@@ -248,7 +249,7 @@ private clearLocalSession(): void {
   if (this.refreshTimer) { clearInterval(this.refreshTimer); this.refreshTimer = null; }
 
   this.mustChangePassword.set(false);
-  this.isLoggedIn.set(false);
+  this.modules.reset();
   this.currentUser.set(null);
   this.currentEmail.set(null);
   this.currentRole.set(null);

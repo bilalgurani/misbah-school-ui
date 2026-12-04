@@ -5,6 +5,7 @@ import { HostListener } from '@angular/core';
 import { filter } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { SchoolConfigService } from '../school/school-config.service';
+import { ModulesService } from '../platform/modules.service';
 import { ThemeService } from '../shared/services/theme.service';
 import { TermsDialog } from '../terms/terms-dialog';
 import { TermsService, TermsStatus } from '../terms/terms.service';
@@ -23,6 +24,7 @@ export class Shell implements OnInit {
   public authService = inject(AuthService);
   public themeService = inject(ThemeService);
   public school = inject(SchoolConfigService);
+  public modules = inject(ModulesService);
   private termsService = inject(TermsService);
   private router = inject(Router); 
   isUserMenuOpen = false;
@@ -37,8 +39,10 @@ export class Shell implements OnInit {
   // Only one menu group is open at a time so the menu stays short on a phone.
   openGroup = signal<string | null>(null);
 
-  private allows(item: { role?: string }): boolean {
-    return !item.role || (item.role === 'ADMIN' ? this.authService.isAdmin() : this.authService.isTeacher());
+  private allows(item: { role?: string; module?: string; superAdminOnly?: boolean }): boolean {
+    const roleOk = !item.role || (item.role === 'ADMIN' ? this.authService.isAdmin() : this.authService.isTeacher());
+    const superOk = !item.superAdminOnly || this.modules.superAdmin();
+    return roleOk && superOk && this.modules.isOn(item.module);
   }
 
   topLinks = computed<NavTopLink[]>(() => NAV_TOP_LINKS.filter(l => this.allows(l)));
@@ -111,6 +115,8 @@ export class Shell implements OnInit {
       next: status => this.termsStatus.set(status),
       error: () => undefined,
     });
+    // Which optional modules the school's plan includes; a failed check leaves everything visible.
+    this.modules.ensureLoaded().subscribe();
   }
 
   onTermsAccepted(status: TermsStatus): void {

@@ -40,6 +40,7 @@ describe('Dashboard', () => {
     expect(TestBed.inject(Router).url).toBe('/dashboard');
     expect(http.expectOne(`${environment.apiUrl}/auth/user`).request.method).toBe('GET');
     expect(http.expectOne(`${environment.apiUrl}/terms/status`).request.method).toBe('GET');
+    expect(http.expectOne(`${environment.apiUrl}/modules/me`).request.method).toBe('GET');
 
     if (!environment.mockDashboard) {
       expect(http.expectOne(`${environment.apiUrl}/dashboard/stats`).request.method).toBe('GET');

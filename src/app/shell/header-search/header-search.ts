@@ -1,6 +1,7 @@
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../auth/auth.service';
+import { ModulesService } from '../../platform/modules.service';
 import { StudentService } from '../../students/student.service';
 import { NAV_GROUPS, NAV_TOP_LINKS } from '../shell-nav';
 
@@ -49,6 +50,7 @@ function toStudentEntry(s: any): StudentEntry {
 export class HeaderSearch {
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
+  private readonly modules = inject(ModulesService);
   private readonly studentService = inject(StudentService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
@@ -65,10 +67,13 @@ export class HeaderSearch {
   private studentsLoadedAt = 0;
 
   private readonly pages = computed<PageEntry[]>(() => {
-    const allowed = (role?: string) => !role || (role === 'ADMIN' ? this.auth.isAdmin() : this.auth.isTeacher());
-    const top = NAV_TOP_LINKS.filter(l => allowed(l.role)).map(l => ({ label: l.label, detail: '', path: l.path }));
+    const allowed = (item: { role?: string; module?: string; superAdminOnly?: boolean }) =>
+      (!item.role || (item.role === 'ADMIN' ? this.auth.isAdmin() : this.auth.isTeacher()))
+      && (!item.superAdminOnly || this.modules.superAdmin())
+      && this.modules.isOn(item.module);
+    const top = NAV_TOP_LINKS.filter(allowed).map(l => ({ label: l.label, detail: '', path: l.path }));
     const grouped = NAV_GROUPS.flatMap(g =>
-      g.items.filter(i => allowed(i.role)).map(i => ({ label: i.label, detail: g.label, path: i.path })));
+      g.items.filter(allowed).map(i => ({ label: i.label, detail: g.label, path: i.path })));
     return [...top, ...grouped].map(p => ({ ...p, haystack: `${p.label} ${p.detail}`.toLowerCase() }));
   });
 

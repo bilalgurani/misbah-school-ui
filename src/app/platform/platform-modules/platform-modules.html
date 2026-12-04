@@ -1,0 +1,39 @@
+<div class="page-container">
+  <div class="page-header">
+    <h2>Platform: Modules</h2>
+  </div>
+
+  <p class="intro">Switch optional modules on or off for this school. A switched-off module disappears from the menu and
+    its pages and data are refused by the server. Nothing is deleted, so switching it back on restores everything.
+    Students, attendance, teachers, classes, holidays and academic years are always on.</p>
+
+  <div class="card">
+    <div class="card-head">
+      <h3 class="card-title">Modules</h3>
+      <span class="count">{{ onCount() }} of {{ modules().length }} on</span>
+    </div>
+
+    @if (loading()) {
+      <div class="loader-container"><app-loader message="Loading..."></app-loader></div>
+    } @else {
+      <ul class="modules">
+        @for (m of modules(); track m.key) {
+          <li [class.off]="!m.enabled">
+            <div class="info">
+              <strong>{{ m.label }}</strong>
+              <small>{{ m.description }}</small>
+            </div>
+            <button type="button" class="switch" role="switch" [attr.aria-checked]="m.enabled"
+              [attr.aria-label]="m.label + ' is ' + (m.enabled ? 'on' : 'off')"
+              [class.on]="m.enabled" [disabled]="saving() !== null" (click)="toggle(m)">
+              <span class="knob"></span>
+              <span class="text">{{ m.enabled ? 'On' : 'Off' }}</span>
+            </button>
+          </li>
+        } @empty {
+          <li class="empty">No modules found.</li>
+        }
+      </ul>
+    }
+  </div>
+</div>
