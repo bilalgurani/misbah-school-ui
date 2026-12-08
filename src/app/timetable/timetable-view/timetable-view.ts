@@ -1,17 +1,30 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import { AuthService } from '../../auth/auth.service';
 import { AttendanceApiService } from '../../attendance/services/attendance-api.service';
 import { ClassSection } from '../../attendance/models/attendance.models';
 import { ToastService } from '../../shared/services/toast.service';
 import { LoaderComponent } from '../../shared/component/loader.component';
 import {
-  CellOption, ClassTimetable, Entry, Period, TeacherDay, TeacherLoad, TeacherTimetable, TimetableService,
+  CellOption, ClassTimetable, Entry, MasterEntry, Period, Schedule, TeacherDay, TeacherLoad, TeacherTimetable, TimetableService,
 } from '../timetable.service';
 import { ALL_DAYS, dayLong, dayShort, formatTime, periodDays, runsOn, timeRange, todayIso } from '../timetable.util';
 
-type Tab = 'class' | 'teacher' | 'day';
+type Tab = 'class' | 'teacher' | 'day' | 'master';
+
+interface MasterSlot {
+  key: string;
+  start: string;
+  end: string;
+}
+
+interface MasterRow {
+  id: number;
+  name: string;
+  cells: (MasterEntry | null)[];
+}
 
 interface EditTarget {
   day: number;
@@ -62,6 +75,50 @@ export class TimetableView implements OnInit {
   dayData = signal<TeacherDay | null>(null);
   dayLoading = signal(false);
 
+  // master sheet: everyone on one page for a chosen weekday
+  masterBy = signal<'teacher' | 'class'>('teacher');
+  masterDay = signal<number>(Math.min(6, new Date().getDay() || 1));
+  masterEntries = signal<MasterEntry[]>([]);
+  masterSchedules = signal<Schedule[]>([]);
+  masterLoading = signal(false);
+  masterLoaded = signal(false);
+
+  // Period times of the day, merged across schedules, so classes on different bell schedules share one set of columns.
+  masterSlots = computed<MasterSlot[]>(() => {
+    const day = this.masterDay();
+    const slots = new Map<string, MasterSlot>();
+    for (const schedule of this.masterSchedules()) {
+      for (const p of schedule.periods) {
+        if (p.kind !== 'PERIOD' || !runsOn(p, schedule, day)) continue;
+        const key = `${p.startTime}|${p.endTime}`;
+        if (!slots.has(key)) slots.set(key, { key, start: p.startTime, end: p.endTime });
+      }
+    }
+    return [...slots.values()].sort((a, b) => a.start.localeCompare(b.start));
+  });
+
+  masterRows = computed<MasterRow[]>(() => {
+    const day = this.masterDay();
+    const slots = this.masterSlots();
+    const byTeacher = this.masterBy() === 'teacher';
+    const lessons = new Map<string, MasterEntry>();
+    for (const e of this.masterEntries()) {
+      if (e.dayOfWeek !== day) continue;
+      const row = byTeacher ? e.teacherId : e.classSectionId;
+      if (row !== null) lessons.set(`${row}|${e.startTime}|${e.endTime}`, e);
+    }
+    const people = byTeacher
+      ? this.teachers().map(t => ({ id: t.id, name: t.name }))
+      : this.sections().map(s => ({ id: s.id, name: s.displayName }));
+    return people.map(p => ({
+      id: p.id,
+      name: p.name,
+      cells: slots.map(s => lessons.get(`${p.id}|${s.key}`) ?? null),
+    }));
+  });
+
+  masterLessonCount = computed(() => this.masterEntries().filter(e => e.dayOfWeek === this.masterDay()).length);
+
   cellMap = computed(() => {
     const map = new Map<string, Entry>();
     for (const e of this.classData()?.entries ?? []) map.set(`${e.dayOfWeek}-${e.periodId}`, e);
@@ -98,6 +155,25 @@ export class TimetableView implements OnInit {
     this.tab.set(tab);
     if (tab === 'teacher' && this.teacherId() && !this.teacherData()) this.loadTeacher();
     if (tab === 'day' && this.teacherId()) this.loadDay();
+    if (tab === 'master') this.loadMaster();
+  }
+
+  // ---- master tab
+
+  loadMaster(): void {
+    this.masterLoading.set(true);
+    forkJoin({ entries: this.api.getMaster(), schedules: this.api.getSchedules() }).subscribe({
+      next: ({ entries, schedules }) => {
+        this.masterEntries.set(entries);
+        this.masterSchedules.set(schedules);
+        this.masterLoaded.set(true);
+        this.masterLoading.set(false);
+      },
+      error: err => {
+        this.masterLoading.set(false);
+        this.toast.showError(err, 'Failed to load the master timetable');
+      },
+    });
   }
 
   // ---- class tab

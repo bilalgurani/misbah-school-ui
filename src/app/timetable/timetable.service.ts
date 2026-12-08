@@ -104,6 +104,18 @@ export interface TeacherTimetable {
   entries: TeacherEntry[];
 }
 
+export interface MasterEntry {
+  entryId: number;
+  classSectionId: number;
+  className: string;
+  teacherId: number | null;
+  teacherName: string | null;
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+  subjectName: string;
+}
+
 export interface TeacherLoad {
   teacherId: number;
   teacherName: string;
@@ -246,6 +258,10 @@ export class TimetableService {
 
   getTeacherTimetable(teacherId: number): Observable<TeacherTimetable> {
     return this.http.get<TeacherTimetable>(`${this.base}/teacher/${teacherId}`);
+  }
+
+  getMaster(): Observable<MasterEntry[]> {
+    return this.http.get<MasterEntry[]>(`${this.base}/master`);
   }
 
   getLoads(): Observable<TeacherLoad[]> {

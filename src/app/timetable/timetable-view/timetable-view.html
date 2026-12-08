@@ -13,7 +13,77 @@
     <button type="button" role="tab" [class.active]="tab() === 'class'" [attr.aria-selected]="tab() === 'class'" (click)="setTab('class')">Class</button>
     <button type="button" role="tab" [class.active]="tab() === 'teacher'" [attr.aria-selected]="tab() === 'teacher'" (click)="setTab('teacher')">Teacher</button>
     <button type="button" role="tab" [class.active]="tab() === 'day'" [attr.aria-selected]="tab() === 'day'" (click)="setTab('day')">A day</button>
+    <button type="button" role="tab" [class.active]="tab() === 'master'" [attr.aria-selected]="tab() === 'master'" (click)="setTab('master')">All at once</button>
   </div>
+
+  @if (tab() === 'master') {
+    <div class="card">
+      <div class="card-body toolbar-row no-print">
+        <div class="form-group">
+          <label for="tt-m-by">Show</label>
+          <select id="tt-m-by" class="form-input" [ngModel]="masterBy()" (ngModelChange)="masterBy.set($event)">
+            <option value="teacher">All teachers</option>
+            <option value="class">All classes</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="tt-m-day">Day</label>
+          <select id="tt-m-day" class="form-input" [ngModel]="masterDay()" (ngModelChange)="masterDay.set(+$event)">
+            @for (d of allDays; track d) {
+              <option [ngValue]="d">{{ dayLong(d) }}</option>
+            }
+          </select>
+        </div>
+        <div class="actions"><button type="button" class="btn-secondary" (click)="print()">Print</button></div>
+      </div>
+
+      @if (masterLoading()) {
+        <div class="loader-container"><app-loader message="Loading timetable..."></app-loader></div>
+      } @else if (masterSlots().length === 0) {
+        <p class="empty-block">No periods are set up for {{ dayLong(masterDay()) }}.
+          @if (auth.isAdmin()) { <a routerLink="/timetable/setup">Open timetable setup</a>. }
+        </p>
+      } @else {
+        <h3 class="print-title">{{ masterBy() === 'teacher' ? 'Teachers' : 'Classes' }} timetable: {{ dayLong(masterDay()) }}</h3>
+        <p class="hint no-print">{{ masterLessonCount() }} lesson(s) on {{ dayLong(masterDay()) }}. A blank box means
+          {{ masterBy() === 'teacher' ? 'the teacher is free' : 'no subject is placed' }} in that period.</p>
+        <div class="grid-wrap">
+          <table class="grid master">
+            <thead>
+              <tr>
+                <th class="corner">{{ masterBy() === 'teacher' ? 'Teacher' : 'Class' }}</th>
+                @for (s of masterSlots(); track s.key) {
+                  <th>{{ timeRange(s.start, s.end) }}</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of masterRows(); track row.id) {
+                <tr>
+                  <th class="period-head" scope="row"><strong>{{ row.name }}</strong></th>
+                  @for (cell of row.cells; track $index) {
+                    <td class="cell" [class.filled]="cell">
+                      @if (cell) {
+                        @if (masterBy() === 'teacher') {
+                          <strong>{{ cell.className }}</strong>
+                          <small>{{ cell.subjectName }}</small>
+                        } @else {
+                          <strong>{{ cell.subjectName }}</strong>
+                          <small>{{ cell.teacherName || '-' }}</small>
+                        }
+                      }
+                    </td>
+                  }
+                </tr>
+              } @empty {
+                <tr><td [attr.colspan]="masterSlots().length + 1" class="empty-block">Nothing to show.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
 
   @if (tab() === 'class') {
     <div class="card">
