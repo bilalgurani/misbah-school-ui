@@ -406,18 +406,75 @@ $text-active: var(--foreground);
   flex-shrink: 0;
 
   .avatar-btn {
-    background: none;
-    border: none;
-    padding: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    max-width: 220px;
+    padding: 4px 12px 4px 4px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--foreground);
+    font: inherit;
     cursor: pointer;
-    border-radius: 50%;
+    transition: background-color 0.15s ease;
+
+    &:hover {
+      background: var(--accent);
+    }
 
     .avatar-img {
-      width: 34px;
-      height: 34px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
       border-radius: 50%;
-      object-fit: cover;
-      border: 2px solid var(--border);
+      background: var(--primary);
+      color: var(--primary-foreground);
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+
+    .user-text {
+      display: none;
+      flex-direction: column;
+      min-width: 0;
+      text-align: left;
+      line-height: 1.2;
+
+      .user-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      .user-role {
+        font-size: 12px;
+        color: var(--muted-foreground);
+      }
+    }
+
+    .chevron {
+      flex-shrink: 0;
+      width: 18px;
+      height: 18px;
+      color: var(--muted-foreground);
+      transition: transform 0.15s ease;
+
+      &.open {
+        transform: rotate(180deg);
+      }
+    }
+
+    // The name only needs room on wider screens; a phone keeps just the avatar and arrow.
+    @media (min-width: 640px) {
+      .user-text {
+        display: flex;
+      }
     }
   }
 }
@@ -437,30 +494,6 @@ $text-active: var(--foreground);
 
   &.show {
     display: block;
-  }
-
-  .user-info-header {
-    padding: 12px 16px;
-    display: flex;
-    flex-direction: column;
-
-    .user-name {
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--popover-foreground);
-    }
-
-    .user-role {
-      font-size: 12px;
-      color: var(--primary);
-      font-weight: 500;
-    }
-
-    .user-email {
-      font-size: 11px;
-      color: var(--sidebar-foreground);
-      margin-top: 2px;
-    }
   }
 
   .dropdown-divider {

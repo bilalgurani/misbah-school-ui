@@ -87,20 +87,15 @@
       <div class="header-actions">
       <app-header-search></app-header-search>
       <div class="user-menu-container">
-        <button class="avatar-btn" (click)="toggleUserMenu()" aria-label="User menu">
-          <span class="avatar-img" aria-hidden="true"
-            style="display:grid;place-items:center;font-weight:700;font-size:0.9rem;background:color-mix(in oklch, var(--primary) 25%, var(--card));color:var(--foreground)">{{ userInitials() }}</span>
+        <button class="avatar-btn" (click)="toggleUserMenu()" aria-label="User menu" aria-haspopup="menu" [attr.aria-expanded]="isUserMenuOpen">
+          <span class="avatar-img" aria-hidden="true">{{ userInitials() }}</span>
+          <span class="user-text">
+            <span class="user-name">{{ authService.currentUser() || 'User' }}</span>
+            <span class="user-role">{{ authService.currentRole() === 'ADMIN' ? 'Admin' : authService.currentRole() === 'TEACHER' ? 'Teacher' : (authService.currentRole() || 'Member') }}</span>
+          </span>
+          <svg class="chevron" [class.open]="isUserMenuOpen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
         </button>
         <div class="dropdown-menu" [class.show]="isUserMenuOpen">
-          <div class="user-info-header">
-            <span class="user-name">{{ authService.currentUser() || 'User' }}</span>
-            <span class="user-role">{{ authService.currentRole() || 'Member' }}</span>
-            @if (authService.currentEmail()) {
-              <span class="user-email">{{ authService.currentEmail() }}</span>
-            }
-          </div>
-          <div class="dropdown-divider"></div>
-
           <ul class="dropdown-list">
             <li>
               <button type="button" class="theme-toggle" (click)="themeService.toggle()"
