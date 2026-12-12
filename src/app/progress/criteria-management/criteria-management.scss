@@ -4,16 +4,14 @@
 @include p.buttons;
 @include p.form;
 @include p.alert;
-
-.page-container {
-  max-width: 800px;
-}
+@include p.table;
 
 .intro,
 .hint {
   color: var(--muted-foreground);
-  font-size: 0.9rem;
-  margin: 0 0 1.25rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  margin: 0 0 1rem;
 }
 
 .alert {
@@ -23,91 +21,57 @@
   gap: 1rem;
 }
 
-.notice {
-  margin-bottom: 1.25rem;
-  padding: 0.875rem 1rem;
-  border-radius: var(--radius);
-  border: 1px solid color-mix(in oklch, var(--primary) 50%, transparent);
-  background: color-mix(in oklch, var(--primary) 15%, var(--card));
-  font-size: 0.9rem;
-}
-
-.block {
-  .card-title {
-    padding-bottom: 0.5rem;
-  }
-}
-
-.items {
-  list-style: none;
-  margin: 0;
-  padding: 0 1rem;
-}
-
-.item {
+.card-head {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 0.5rem;
-  padding: 0.75rem 0;
+  padding: 1rem 1rem 0.75rem;
   border-bottom: 1px solid var(--border);
 
-  &:last-child {
-    border-bottom: none;
+  .card-title {
+    padding: 0;
   }
 
-  @media (min-width: 640px) {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
+  .count {
+    color: var(--muted-foreground);
+    font-size: 0.85rem;
+  }
+}
+
+.data-table {
+  .name {
+    word-break: break-word;
   }
 
-  &.inactive .item-name {
+  tr.inactive .name {
     color: var(--muted-foreground);
     text-decoration: line-through;
   }
 
-  .item-main {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.25rem 0.75rem;
-    min-width: 0;
-  }
-
-  .item-name {
-    font-weight: 600;
-    word-break: break-word;
-  }
-
-  .usage {
-    font-size: 0.75rem;
-    color: var(--muted-foreground);
-  }
-
-  .chip.off {
-    padding: 2px 8px;
-    border-radius: 999px;
-    font-size: 0.7rem;
-    font-weight: 600;
-    background: var(--muted);
-    color: var(--muted-foreground);
+  .actions {
+    justify-content: flex-end;
   }
 
   .edit-input {
-    flex: 1;
+    max-width: 320px;
   }
 
-  .item-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.375rem;
-  }
-}
+  @media (max-width: 639px) {
+    td[data-label='Actions'] {
+      display: block;
+      text-align: left;
 
-.empty {
-  padding: 0.75rem 0;
-  color: var(--muted-foreground);
-  font-size: 0.9rem;
+      &::before {
+        display: none;
+      }
+
+      .actions {
+        justify-content: flex-start;
+      }
+    }
+  }
 }
 
 .add-row {

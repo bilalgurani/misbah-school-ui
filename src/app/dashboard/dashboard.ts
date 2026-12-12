@@ -5,6 +5,7 @@ import { LoaderComponent } from '../shared/component/loader.component';
 import { DashboardStats } from './models/dashboard.models';
 import { DashboardService } from './services/dashboard-api.service';
 import { DashboardCharts } from './components/dashboard-charts/dashboard-charts';
+import { PendingAttendanceModal } from './components/pending-attendance-modal/pending-attendance-modal';
 import { ToastService } from '../shared/services/toast.service';
 import { AuthService } from '../auth/auth.service';
 import { SchoolConfigService } from '../school/school-config.service';
@@ -20,7 +21,7 @@ function greetingFor(hour: number): string {
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [LoaderComponent, RouterLink, DecimalPipe, DatePipe, DashboardCharts],
+  imports: [LoaderComponent, RouterLink, DecimalPipe, DatePipe, DashboardCharts, PendingAttendanceModal],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss'
 })

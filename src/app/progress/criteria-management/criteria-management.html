@@ -1,6 +1,6 @@
 <div class="page-container">
   <div class="page-header">
-    <h2>Skill Criteria</h2>
+    <h2>Skills to Rate</h2>
   </div>
 
   <p class="intro">
@@ -9,56 +9,69 @@
   </p>
 
   @if (isLoading()) {
-    <div class="card"><div class="loader-container"><app-loader message="Loading criteria..."></app-loader></div></div>
+    <div class="card"><div class="loader-container"><app-loader message="Loading skills..."></app-loader></div></div>
   } @else if (loadFailed()) {
     <div class="alert alert-error" role="alert">
-      The criteria could not be loaded.
+      The skills could not be loaded.
       <button type="button" class="btn-secondary btn-sm" (click)="load()">Retry</button>
     </div>
   } @else {
     @if (!hasAny()) {
-      <div class="notice" role="status">Nothing is set up yet. Add the items you want to rate below.</div>
+      <div class="alert alert-warning" role="status">Nothing is set up yet. Add the items you want to rate below.</div>
     }
 
     @for (block of blocks(); track block.category) {
-      <section class="card block" [attr.aria-label]="block.label">
-        <h3 class="card-title">{{ block.label }}</h3>
+      <section class="card" [attr.aria-label]="block.label">
+        <div class="card-head">
+          <h3 class="card-title">{{ block.label }}</h3>
+          <span class="count">{{ block.items.length }} {{ block.items.length === 1 ? 'item' : 'items' }}</span>
+        </div>
 
-        <ul class="items">
-          @for (item of block.items; track item.id) {
-            <li class="item" [class.inactive]="!item.active">
-              @if (editingId() === item.id) {
-                <input class="form-input edit-input" type="text" [maxlength]="nameMax" [ngModel]="editName()"
-                  (ngModelChange)="editName.set($event)" (keydown.enter)="saveEdit(item)" (keydown.escape)="cancelEdit()"
-                  [attr.aria-label]="'Rename ' + item.name" autofocus>
-                <div class="item-actions">
-                  <button type="button" class="btn-primary btn-sm" [disabled]="isBusy() || !editName().trim()"
-                    (click)="saveEdit(item)">Save</button>
-                  <button type="button" class="btn-secondary btn-sm" (click)="cancelEdit()">Cancel</button>
-                </div>
-              } @else {
-                <div class="item-main">
-                  <span class="item-name">{{ item.name }}</span>
-                  @if (!item.active) { <span class="chip off">Inactive</span> }
-                  <span class="usage">
-                    {{ item.ratingCount === 0 ? 'Not rated yet' : 'Used in ' + item.ratingCount + (item.ratingCount === 1 ? ' rating' : ' ratings') }}
-                  </span>
-                </div>
-                <div class="item-actions">
-                  <button type="button" class="btn-secondary btn-sm" [disabled]="isBusy()" (click)="startEdit(item)">Rename</button>
-                  <button type="button" class="btn-secondary btn-sm" [disabled]="isBusy()" (click)="toggleActive(item)">
-                    {{ item.active ? 'Deactivate' : 'Activate' }}
-                  </button>
-                  <button type="button" class="btn-danger btn-sm" [disabled]="isBusy() || item.ratingCount > 0"
-                    [attr.title]="item.ratingCount > 0 ? 'Already rated. Deactivate it instead.' : 'Delete'"
-                    (click)="toDelete.set(item)">Delete</button>
-                </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr><th>Name</th><th>Used in</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+              @for (item of block.items; track item.id) {
+                <tr [class.inactive]="!item.active">
+                  @if (editingId() === item.id) {
+                    <td data-label="Name">
+                      <input class="form-input edit-input" type="text" [maxlength]="nameMax" [ngModel]="editName()"
+                        (ngModelChange)="editName.set($event)" (keydown.enter)="saveEdit(item)" (keydown.escape)="cancelEdit()"
+                        [attr.aria-label]="'Rename ' + item.name" autofocus>
+                    </td>
+                    <td data-label="Used in" class="text-muted">{{ item.ratingCount === 0 ? 'Not rated yet' : item.ratingCount + (item.ratingCount === 1 ? ' rating' : ' ratings') }}</td>
+                    <td data-label="Status"><span class="badge" [class.badge-success]="item.active">{{ item.active ? 'Active' : 'Inactive' }}</span></td>
+                    <td data-label="Actions">
+                      <div class="actions">
+                        <button type="button" class="btn-primary btn-sm" [disabled]="isBusy() || !editName().trim()" (click)="saveEdit(item)">Save</button>
+                        <button type="button" class="btn-secondary btn-sm" (click)="cancelEdit()">Cancel</button>
+                      </div>
+                    </td>
+                  } @else {
+                    <td data-label="Name" class="fw-medium name">{{ item.name }}</td>
+                    <td data-label="Used in" class="text-muted">{{ item.ratingCount === 0 ? 'Not rated yet' : item.ratingCount + (item.ratingCount === 1 ? ' rating' : ' ratings') }}</td>
+                    <td data-label="Status"><span class="badge" [class.badge-success]="item.active">{{ item.active ? 'Active' : 'Inactive' }}</span></td>
+                    <td data-label="Actions">
+                      <div class="actions">
+                        <button type="button" class="btn-secondary btn-sm" [disabled]="isBusy()" (click)="startEdit(item)">Rename</button>
+                        <button type="button" class="btn-secondary btn-sm" [disabled]="isBusy()" (click)="toggleActive(item)">
+                          {{ item.active ? 'Deactivate' : 'Activate' }}
+                        </button>
+                        <button type="button" class="btn-danger btn-sm" [disabled]="isBusy() || item.ratingCount > 0"
+                          [attr.title]="item.ratingCount > 0 ? 'Already rated. Deactivate it instead.' : 'Delete'"
+                          (click)="toDelete.set(item)">Delete</button>
+                      </div>
+                    </td>
+                  }
+                </tr>
+              } @empty {
+                <tr><td colspan="4" class="empty-state">No items yet.</td></tr>
               }
-            </li>
-          } @empty {
-            <li class="empty">No items yet.</li>
-          }
-        </ul>
+            </tbody>
+          </table>
+        </div>
 
         <form class="add-row" (ngSubmit)="add(block.category)">
           <input class="form-input" type="text" name="new-{{ block.category }}" [maxlength]="nameMax"
@@ -77,6 +90,6 @@
 </div>
 
 @if (toDelete(); as item) {
-  <app-confirm-dialog title="Delete criterion?" [message]="'Delete &quot;' + item.name + '&quot;? It has not been rated yet, so nothing else is affected.'"
+  <app-confirm-dialog title="Delete skill?" [message]="'Delete &quot;' + item.name + '&quot;? It has not been rated yet, so nothing else is affected.'"
     confirmLabel="Delete" tone="danger" [busy]="isBusy()" (confirmed)="confirmDelete()" (cancelled)="toDelete.set(null)"></app-confirm-dialog>
 }

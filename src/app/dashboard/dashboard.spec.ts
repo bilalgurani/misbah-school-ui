@@ -69,7 +69,7 @@ describe('Dashboard', () => {
     expect(harness.fixture.nativeElement.querySelectorAll('.modal-body tbody tr')).toHaveLength(stats.pendingClassAttendanceCount);
     expect(harness.fixture.nativeElement.querySelector('.modal-body a')).toBeNull();
 
-    page.querySelector<HTMLButtonElement>('.btn-refresh')!.click();
+    page.querySelector<HTMLButtonElement>('.page-header .header-actions button')!.click();
     harness.detectChanges();
     expect(page.querySelectorAll('.kpi-card')).toHaveLength(6);
     http.verify();

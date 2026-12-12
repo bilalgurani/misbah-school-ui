@@ -1,0 +1,21 @@
+@use '../../../shared/styles/parts' as p;
+
+@include p.buttons;
+@include p.modal;
+@include p.table;
+
+.subtitle {
+  color: var(--muted-foreground);
+  font-size: 0.85rem;
+  margin: 0 0 0.75rem;
+}
+
+.wide-modal {
+  @media (min-width: 640px) {
+    max-width: 580px;
+  }
+}
+
+.data-table .btn-sm {
+  text-decoration: none;
+}

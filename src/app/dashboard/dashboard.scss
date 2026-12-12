@@ -1,37 +1,26 @@
-/* Color Mapping to CSS Variables */
-$primary: var(--primary);
-$primary-hover: var(--primary-foreground);
-$text-main: var(--foreground);
-$text-title: var(--card-foreground);
-$text-sub: var(--muted-foreground);
-$text-light: var(--muted-foreground);
-$bg-card: var(--card);
-$border-color: var(--border);
-
 @use '../shared/styles/parts' as p;
 
+@include p.layout;
+@include p.buttons;
+@include p.alert;
 @include p.kpi;
 
-/* Base Mobile-First Layout */
+$text-main: var(--foreground);
+$text-sub: var(--muted-foreground);
+$border-color: var(--border);
+
 .dashboard-container {
   container-type: inline-size; /* lets the cards and charts adapt to the space beside the sidebar */
-  /* The page already has its own padding, so none is added here. */
-  max-width: 1280px;
-  margin: 0 auto;
-  background-color: var(--background);
-  color: var(--foreground);
 }
 
-.dashboard-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 0.875rem;
+.page-header .header-text {
+  min-width: 0;
+}
 
-  .header-text {
-    min-width: 0;
-  }
+.subtitle {
+  color: $text-sub;
+  font-size: 0.85rem;
+  margin: 0.15rem 0 0;
 }
 
 .welcome {
@@ -39,15 +28,32 @@ $border-color: var(--border);
   color: $text-main;
 }
 
+.spin {
+  display: inline-block;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.alert-error {
+  margin-bottom: 1.25rem;
+}
+
+/* Same card surface as every other page. */
 .year-strip {
   display: grid;
   grid-template-columns: 1fr;
   gap: 0.75rem;
-  margin-bottom: 0.875rem;
+  margin-bottom: 1.25rem;
   padding: 0.875rem 1rem;
-  background: $bg-card;
+  background: var(--card);
+  color: var(--card-foreground);
+  border: 1px solid $border-color;
   border-radius: var(--radius);
-  box-shadow: var(--shadow-card);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 
   .year-label {
     font-size: 0.7rem;
@@ -211,63 +217,6 @@ $border-color: var(--border);
   }
 }
 
-.title {
-  font-size: 1.35rem;
-  font-weight: 700;
-  color: $text-title;
-  margin: 0;
-  line-height: 1.2;
-}
-
-.subtitle {
-  color: $text-sub;
-  font-size: 0.85rem;
-  margin: 0.15rem 0 0;
-}
-
-/* Subtle Primary Action Button */
-.btn-refresh {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  flex-shrink: 0;
-  min-height: 36px;
-  padding: 0.35rem 0.875rem;
-  background-color: var(--primary);
-  color: var(--primary-foreground);
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  font-weight: 600;
-  font-size: 0.85rem;
-  cursor: pointer;
-  
-  /* Industry standard transition timing for micro-interactions */
-  transition: background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1),
-              box-shadow 0.15s cubic-bezier(0.4, 0, 0.2, 1),
-              transform 0.15s cubic-bezier(0.4, 0, 0.2, 1);
-
-  &:hover:not(:disabled) {
-    /* Subtle hover effect using color-mix to slightly darken/deepen primary */
-    background-color: color-mix(in oklch, var(--primary) 88%, var(--primary-foreground));
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
-  }
-
-  &:active:not(:disabled) {
-    transform: scale(0.98);
-  }
-
-  &:disabled {
-    opacity: 0.65;
-    cursor: not-allowed;
-  }
-}
-
-.spin {
-  display: inline-block;
-  animation: spin 1s linear infinite;
-}
-
 /* Fluid KPI Grid Layout: all six cards in one row when there is room */
 .kpi-grid {
   display: grid;
@@ -284,18 +233,20 @@ $border-color: var(--border);
 }
 
 .kpi-card {
-  &.indigo { border-left-color: var(--chart-1); }
-  &.blue { border-left-color: var(--chart-2); }
-  &.green { border-left-color: var(--success); }
-  &.purple { border-left-color: var(--chart-4); }
-  &.emerald { border-left-color: var(--chart-5); }
-  &.amber { border-left-color: var(--sidebar-primary); }
+  border: 1px solid $border-color;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+
+  &.indigo { border-left: 4px solid var(--chart-1); }
+  &.blue { border-left: 4px solid var(--chart-2); }
+  &.green { border-left: 4px solid var(--success); }
+  &.purple { border-left: 4px solid var(--chart-4); }
+  &.emerald { border-left: 4px solid var(--chart-5); }
+  &.amber { border-left: 4px solid var(--sidebar-primary); }
 
   &.clickable {
     cursor: pointer;
-    
+
     &:hover {
-      /* Subtle soft tinted hover using system accent variable */
       transform: translateY(-2px);
       box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.08);
     }
@@ -304,251 +255,9 @@ $border-color: var(--border);
 
 .view-link {
   font-size: 0.8rem;
-  color: var(--primary-foreground);
   font-weight: 600;
-  transition: color 0.15s ease;
 
   &:hover {
     text-decoration: underline;
   }
-}
-
-.error-banner {
-  padding: 1rem;
-  background-color: color-mix(in oklch, var(--destructive) 12%, var(--card));
-  border: 1px solid color-mix(in oklch, var(--destructive) 45%, transparent);
-  color: var(--destructive);
-  border-radius: var(--radius);
-  margin-bottom: 1.5rem;
-  font-size: 0.875rem;
-}
-
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-/* Modal Responsive Styling */
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.4);
-  backdrop-filter: blur(4px);
-  display: flex;
-  align-items: flex-end; /* Bottom sheet on mobile */
-  justify-content: center;
-  z-index: 1000;
-  padding: 0;
-
-  @media (min-width: 640px) {
-    align-items: center;
-    padding: 1rem;
-  }
-}
-
-.modal-card {
-  background: var(--card);
-  color: var(--card-foreground);
-  border: 1px solid var(--border);
-  border-radius: 16px 16px 0 0;
-  width: 100%;
-  max-height: 85vh;
-  display: flex;
-  flex-direction: column;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
-  overflow: hidden;
-  animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-
-  @media (min-width: 640px) {
-    border-radius: var(--radius);
-    max-width: 580px;
-    animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-}
-
-@keyframes slideUp {
-  from { transform: translateY(100%); }
-  to { transform: translateY(0); }
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; transform: scale(0.96); }
-  to { opacity: 1; transform: scale(1); }
-}
-
-.modal-header {
-  padding: 1rem 1.25rem;
-  border-bottom: 1px solid $border-color;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-
-  h3 {
-    margin: 0;
-    font-size: 1.1rem;
-    font-weight: 700;
-    color: var(--card-foreground);
-  }
-
-  .close-btn {
-    background: transparent;
-    border: none;
-    font-size: 1.5rem;
-    min-width: 36px;
-    min-height: 36px;
-    display: grid;
-    place-items: center;
-    cursor: pointer;
-    color: var(--muted-foreground);
-    border-radius: var(--radius);
-    transition: background-color 0.15s ease, color 0.15s ease;
-
-    &:hover {
-      background-color: var(--accent);
-      color: var(--foreground);
-    }
-  }
-}
-
-.modal-body {
-  padding: 1.25rem;
-  overflow-y: auto;
-}
-
-/* Mobile Data Table Optimization */
-.table-responsive {
-  width: 100%;
-  overflow-x: auto;
-}
-
-.data-table {
-  width: 100%;
-  border-collapse: collapse;
-
-  th, td {
-    padding: 10px 12px;
-    text-align: left;
-    border-bottom: 1px solid $border-color;
-  }
-
-  th {
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    color: $text-sub;
-    background-color: var(--muted);
-    font-weight: 700;
-  }
-
-  tbody tr {
-    transition: background-color 0.15s ease;
-
-    &:hover {
-      background-color: var(--accent);
-    }
-  }
-
-  /* Responsive Mobile Card View for Table Rows (< 520px) */
-  @media (max-width: 520px) {
-    thead {
-      display: none; /* Hide header columns on small mobile */
-    }
-
-    tbody tr {
-      display: block;
-      background: var(--card);
-      border: 1px solid $border-color;
-      border-radius: var(--radius);
-      margin-bottom: 0.75rem;
-      padding: 0.75rem;
-
-      &:hover {
-        background-color: var(--card); /* Disable row hover tint on stacked mobile cards */
-      }
-    }
-
-    tbody td {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 6px 0;
-      border-bottom: 1px dashed var(--border);
-      font-size: 0.875rem;
-
-      &:last-child {
-        border-bottom: none;
-        padding-top: 8px;
-      }
-
-      &::before {
-        content: attr(data-label);
-        font-weight: 600;
-        color: $text-sub;
-        font-size: 0.75rem;
-        text-transform: uppercase;
-      }
-    }
-  }
-}
-
-.fw-medium {
-  font-weight: 600;
-  color: $text-main;
-}
-
-.badge {
-  background-color: var(--secondary);
-  color: var(--secondary-foreground);
-  padding: 2px 8px;
-  border-radius: var(--radius);
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
-.btn-sm-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background-color: var(--primary);
-  color: var(--primary-foreground);
-  padding: 6px 14px;
-  border-radius: var(--radius);
-  font-size: 0.825rem;
-  text-decoration: none;
-  font-weight: 600;
-  min-height: 36px;
-  transition: background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
-
-  &:hover {
-    background-color: color-mix(in oklch, var(--primary) 88%, var(--primary-foreground));
-  }
-}
-
-.modal-footer {
-  padding: 0.875rem 1.25rem;
-  background: var(--muted);
-  border-top: 1px solid $border-color;
-  text-align: right;
-
-  .btn-secondary {
-    background: var(--card);
-    color: var(--card-foreground);
-    border: 1px solid var(--border);
-    padding: 8px 18px;
-    min-height: 40px;
-    border-radius: var(--radius);
-    cursor: pointer;
-    font-weight: 600;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
-
-    &:hover {
-      background-color: var(--accent);
-      border-color: var(--ring);
-    }
-  }
-}
-
-.empty-state {
-  text-align: center;
-  color: $text-sub;
-  padding: 1.5rem 0;
 }
