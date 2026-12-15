@@ -12,7 +12,11 @@
   color: var(--muted-foreground);
   font-size: 0.875rem;
   line-height: 1.5;
-  word-break: break-all;
+
+  // Only the long web address may break; ordinary words stay whole.
+  a {
+    overflow-wrap: anywhere;
+  }
 }
 
 .tabs {

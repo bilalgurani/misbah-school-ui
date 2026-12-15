@@ -38,7 +38,7 @@
 
   .who {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
     gap: 0.4rem 1rem;
     margin-bottom: 0.75rem;
     font-size: 0.85rem;
@@ -46,14 +46,14 @@
     span {
       display: block;
       color: #555;
-      font-size: 0.7rem;
+      font-size: 0.75rem;
       text-transform: uppercase;
     }
   }
 
   .cols {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
     gap: 0.75rem;
   }
 
@@ -101,6 +101,8 @@
 
   footer {
     display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
     justify-content: space-between;
     margin-top: 2rem;
     font-size: 0.75rem;
@@ -108,7 +110,7 @@
     span {
       border-top: 1px solid #111;
       padding-top: 0.3rem;
-      min-width: 150px;
+      min-width: min(150px, 100%);
       text-align: center;
     }
   }

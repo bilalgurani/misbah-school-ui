@@ -33,6 +33,7 @@ $bg-light: var(--muted);
   .back-link {
     display: inline-flex;
     align-items: center;
+    min-height: 40px;
     gap: 0.4rem;
     color: $text-light;
     text-decoration: none;

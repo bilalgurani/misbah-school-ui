@@ -19,7 +19,7 @@ $bg-alt: var(--muted);
 .page-header {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
   gap: 1rem;
   margin-bottom: 1.5rem;
 
@@ -49,7 +49,8 @@ $bg-alt: var(--muted);
   text-decoration: none;
   font-weight: 600;
   font-size: 0.875rem;
-  width: 100%;
+  // Shares a row with its neighbours in the page header instead of filling the whole width on a phone.
+  flex: 1 1 auto;
   
   /* Micro-interaction Transitions */
   transition: background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1),
@@ -66,7 +67,7 @@ $bg-alt: var(--muted);
   }
 
   @media (min-width: 640px) {
-    width: auto;
+    flex: 0 0 auto;
   }
 }
 

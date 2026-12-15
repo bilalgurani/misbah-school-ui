@@ -2,6 +2,7 @@
 
 @include p.layout;
 @include p.buttons;
+@include p.form;
 @include p.alert;
 
 .subtitle {
@@ -30,9 +31,27 @@
     margin: 0 0 0.35rem;
   }
 
+  // The password box and the download button stack and fill the width on a phone.
+  > div:first-child {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+
+    @media (min-width: 760px) {
+      min-width: 320px;
+    }
+  }
+
   .btn-primary {
     gap: 0.5rem;
-    min-width: 220px;
+    width: 100%;
+
+    @media (min-width: 760px) {
+      min-width: 220px;
+      width: auto;
+      align-self: flex-start;
+    }
   }
 }
 

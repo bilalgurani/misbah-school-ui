@@ -14,8 +14,10 @@
   border-radius: var(--radius);
   width: fit-content;
   max-width: 100%;
+  overflow-x: auto;
 
   button {
+    flex: 1 0 auto;
     min-height: 40px;
     padding: 0.4rem 1.1rem;
     border: none;
@@ -24,13 +26,23 @@
     color: var(--muted-foreground);
     font: inherit;
     font-weight: 600;
+    white-space: nowrap;
     cursor: pointer;
+
+    @media (max-width: 639px) {
+      padding: 0.4rem 0.75rem;
+      font-size: 0.9rem;
+    }
 
     &.active {
       background: var(--card);
       color: var(--foreground);
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
     }
+  }
+
+  @media (max-width: 639px) {
+    width: 100%;
   }
 }
 

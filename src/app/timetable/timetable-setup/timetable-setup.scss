@@ -4,6 +4,7 @@
 @include p.buttons;
 @include p.form;
 @include p.modal;
+@include p.table;
 
 .intro,
 .hint {
@@ -55,7 +56,7 @@
   padding: 0.1rem 0.5rem;
   border-radius: var(--radius);
   background: color-mix(in oklch, var(--primary) 30%, transparent);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
@@ -82,23 +83,7 @@
 }
 
 .slots {
-  width: 100%;
-  border-collapse: collapse;
   font-size: 0.9rem;
-
-  th,
-  td {
-    padding: 0.5rem 0.6rem;
-    border-bottom: 1px solid var(--border);
-    text-align: left;
-    white-space: nowrap;
-  }
-
-  th {
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    color: var(--muted-foreground);
-  }
 
   tr.not-teaching td {
     background: var(--muted);
@@ -117,6 +102,24 @@
   .short {
     color: var(--destructive);
     font-weight: 600;
+  }
+
+  .actions {
+    justify-content: flex-end;
+  }
+
+  // Inside the phone's card layout the fields fill the row.
+  @media (max-width: 639px) {
+    .form-input,
+    .form-input.num {
+      min-width: 0;
+      width: 100%;
+      max-width: 220px;
+    }
+
+    tr.not-teaching {
+      background: var(--muted);
+    }
   }
 }
 

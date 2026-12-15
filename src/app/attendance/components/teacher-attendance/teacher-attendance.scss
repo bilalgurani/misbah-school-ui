@@ -63,7 +63,7 @@ $danger-bg: color-mix(in oklch, var(--absent) 15%, transparent);
     }
 
     .control-label {
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 700;
       color: $text-secondary;
       text-transform: uppercase;
@@ -155,7 +155,7 @@ $danger-bg: color-mix(in oklch, var(--absent) 15%, transparent);
 
     .label {
       display: block;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 600;
       color: $text-secondary;
     }
@@ -421,7 +421,7 @@ $danger-bg: color-mix(in oklch, var(--absent) 15%, transparent);
         align-items: center;
 
         .mobile-label {
-          font-size: 11px;
+          font-size: 12px;
           font-weight: 700;
           color: $text-secondary;
           margin-right: 6px;
@@ -467,7 +467,7 @@ $danger-bg: color-mix(in oklch, var(--absent) 15%, transparent);
           display: inline-block;
           padding: 4px 10px;
           border-radius: var(--radius);
-          font-size: 11px;
+          font-size: 12px;
           font-weight: 700;
 
           &.badge-present {

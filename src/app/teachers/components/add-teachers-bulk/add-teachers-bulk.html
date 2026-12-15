@@ -35,28 +35,28 @@
         <tbody>
           @for (row of rows; track row; let i = $index) {
             <tr [class.has-error]="row.error">
-              <td class="num">{{ i + 1 }}</td>
-              <td><input type="text" maxlength="100" placeholder="Full name" [(ngModel)]="row.name" (ngModelChange)="touched()"
+              <td class="num" data-label="Teacher">{{ i + 1 }}</td>
+              <td data-label="Name *"><input type="text" maxlength="100" placeholder="Full name" [(ngModel)]="row.name" (ngModelChange)="touched()"
                   (paste)="onPaste($event, i, 'name')" [attr.aria-label]="'Name, row ' + (i + 1)" autocomplete="off"></td>
-              <td><input type="tel" inputmode="numeric" maxlength="10" placeholder="10 digits" [(ngModel)]="row.mobileNo" (ngModelChange)="touched()"
+              <td data-label="Phone *"><input type="tel" inputmode="numeric" maxlength="10" placeholder="10 digits" [(ngModel)]="row.mobileNo" (ngModelChange)="touched()"
                   (paste)="onPaste($event, i, 'mobileNo')" [attr.aria-label]="'Phone, row ' + (i + 1)"></td>
-              <td><input type="text" maxlength="100" placeholder="e.g. Maths, HM" [(ngModel)]="row.subjectSpecialization" (ngModelChange)="touched()"
+              <td data-label="Subject / Role *"><input type="text" maxlength="100" placeholder="e.g. Maths, HM" [(ngModel)]="row.subjectSpecialization" (ngModelChange)="touched()"
                   (paste)="onPaste($event, i, 'subjectSpecialization')" [attr.aria-label]="'Subject or role, row ' + (i + 1)"></td>
-              <td><input type="date" [(ngModel)]="row.dateOfJoining" (ngModelChange)="touched()"
+              <td data-label="Date of Joining *"><input type="date" [(ngModel)]="row.dateOfJoining" (ngModelChange)="touched()"
                   (paste)="onPaste($event, i, 'dateOfJoining')" [attr.aria-label]="'Date of joining, row ' + (i + 1)"></td>
-              <td><input type="email" maxlength="100" placeholder="name@school.com" [(ngModel)]="row.email" (ngModelChange)="touched()"
+              <td data-label="Email"><input type="email" maxlength="100" placeholder="name@school.com" [(ngModel)]="row.email" (ngModelChange)="touched()"
                   (paste)="onPaste($event, i, 'email')" [attr.aria-label]="'Email, row ' + (i + 1)"></td>
-              <td><input type="text" maxlength="100" placeholder="e.g. B.Ed" [(ngModel)]="row.qualification" (ngModelChange)="touched()"
+              <td data-label="Qualification"><input type="text" maxlength="100" placeholder="e.g. B.Ed" [(ngModel)]="row.qualification" (ngModelChange)="touched()"
                   (paste)="onPaste($event, i, 'qualification')" [attr.aria-label]="'Qualification, row ' + (i + 1)"></td>
-              <td><input type="date" [max]="today" [(ngModel)]="row.dob" (ngModelChange)="touched()"
+              <td data-label="Date of Birth"><input type="date" [max]="today" [(ngModel)]="row.dob" (ngModelChange)="touched()"
                   (paste)="onPaste($event, i, 'dob')" [attr.aria-label]="'Date of birth, row ' + (i + 1)"></td>
-              <td>
+              <td data-label="Status">
                 <select [(ngModel)]="row.employmentStatus" (ngModelChange)="touched()" [attr.aria-label]="'Status, row ' + (i + 1)">
                   <option value="ACTIVE">ACTIVE</option>
                   <option value="INACTIVE">INACTIVE</option>
                 </select>
               </td>
-              <td>
+              <td class="remove-cell">
                 <button type="button" class="remove-btn" (click)="removeRow(i)" [attr.aria-label]="'Remove row ' + (i + 1)">&times;</button>
               </td>
             </tr>

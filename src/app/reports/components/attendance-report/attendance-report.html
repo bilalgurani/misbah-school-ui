@@ -145,11 +145,11 @@
             <tbody>
               @for (g of r.genders; track g.label) {
                 <tr>
-                  <td class="fw-medium" [class.text-male]="g.label === 'Boys'" [class.text-female]="g.label === 'Girls'">{{ g.label }}</td>
-                  <td class="num">{{ g.total }}</td>
-                  <td class="num text-present">{{ g.attended }}</td>
-                  <td class="num text-absent">{{ g.absent }}</td>
-                  <td class="num">{{ g.attendancePct === null ? '—' : (g.attendancePct | number: '1.0-1') + '%' }}</td>
+                  <td data-label="Group" class="fw-medium" [class.text-male]="g.label === 'Boys'" [class.text-female]="g.label === 'Girls'">{{ g.label }}</td>
+                  <td data-label="Marked" class="num">{{ g.total }}</td>
+                  <td data-label="Attended" class="num text-present">{{ g.attended }}</td>
+                  <td data-label="Absent" class="num text-absent">{{ g.absent }}</td>
+                  <td data-label="%" class="num">{{ g.attendancePct === null ? '—' : (g.attendancePct | number: '1.0-1') + '%' }}</td>
                 </tr>
               }
             </tbody>

@@ -40,19 +40,21 @@
               <p class="empty">No periods yet.</p>
               <button type="button" class="btn-secondary btn-sm" [disabled]="isSaving()" (click)="quickStart(s)">Add a standard day to start with</button>
             } @else {
-              <div class="table-scroll">
-                <table class="slots">
-                  <thead><tr><th>Name</th><th>Type</th><th>Time</th><th>Days</th><th></th></tr></thead>
+              <div class="table-responsive">
+                <table class="data-table slots">
+                  <thead><tr><th>Name</th><th>Type</th><th>Time</th><th>Days</th><th>Actions</th></tr></thead>
                   <tbody>
                     @for (p of s.periods; track p.id) {
                       <tr [class.not-teaching]="p.kind !== 'PERIOD'">
-                        <td>{{ p.name }}</td>
-                        <td>{{ kindLabel(p.kind) }}</td>
-                        <td>{{ timeRange(p.startTime, p.endTime) }}</td>
-                        <td>{{ daysText(p.days, s.days) }}</td>
-                        <td class="row-actions">
-                          <button type="button" class="btn-secondary btn-sm" (click)="editPeriod(p)">Edit</button>
-                          <button type="button" class="btn-danger btn-sm" (click)="askDeletePeriod(p)">Delete</button>
+                        <td data-label="Name" class="fw-medium">{{ p.name }}</td>
+                        <td data-label="Type">{{ kindLabel(p.kind) }}</td>
+                        <td data-label="Time">{{ timeRange(p.startTime, p.endTime) }}</td>
+                        <td data-label="Days">{{ daysText(p.days, s.days) }}</td>
+                        <td data-label="Actions">
+                          <div class="actions">
+                            <button type="button" class="btn-secondary btn-sm" (click)="editPeriod(p)">Edit</button>
+                            <button type="button" class="btn-danger btn-sm" (click)="askDeletePeriod(p)">Delete</button>
+                          </div>
                         </td>
                       </tr>
                     }
@@ -74,14 +76,14 @@
     <h3 class="card-title">2. Which schedule each class uses</h3>
     <div class="card-body">
       <p class="hint">Classes without their own choice use the default schedule. A class that already has lessons must be cleared before its schedule can change.</p>
-      <div class="table-scroll">
-        <table class="slots">
+      <div class="table-responsive">
+        <table class="data-table slots">
           <thead><tr><th>Class</th><th>Schedule</th></tr></thead>
           <tbody>
             @for (row of sectionSchedules(); track row.classSectionId) {
               <tr>
-                <td>{{ row.displayName }}</td>
-                <td>
+                <td data-label="Class" class="fw-medium">{{ row.displayName }}</td>
+                <td data-label="Schedule">
                   <select class="form-input" [ngModel]="row.explicit ? row.scheduleId : null"
                     (ngModelChange)="setSectionSchedule(row, $event)" [attr.aria-label]="'Schedule for ' + row.displayName">
                     <option [ngValue]="null">Default schedule</option>
@@ -118,14 +120,14 @@
         @if (mappingsLoading()) {
           <app-loader message="Loading..."></app-loader>
         } @else {
-          <div class="table-scroll">
-            <table class="slots">
-              <thead><tr><th>Subject</th><th>Teacher</th><th>Periods / week</th><th>In timetable</th><th></th></tr></thead>
+          <div class="table-responsive">
+            <table class="data-table slots">
+              <thead><tr><th>Subject</th><th>Teacher</th><th>Periods / week</th><th>In timetable</th><th>Actions</th></tr></thead>
               <tbody>
                 @for (m of mappings(); track m.id) {
                   <tr>
-                    <td>{{ m.subjectName }}</td>
-                    <td>
+                    <td data-label="Subject" class="fw-medium">{{ m.subjectName }}</td>
+                    <td data-label="Teacher">
                       <select class="form-input" [ngModel]="m.teacherId" (ngModelChange)="changeTeacher(m, $event)"
                         [attr.aria-label]="'Teacher for ' + m.subjectName">
                         @for (t of teachers(); track t.id) {
@@ -133,20 +135,20 @@
                         }
                       </select>
                     </td>
-                    <td>
+                    <td data-label="Periods / week">
                       <input type="number" min="1" max="60" class="form-input num" [ngModel]="m.periodsPerWeek"
                         (change)="changePeriods(m, $any($event.target).value)" placeholder="Optional"
                         [attr.aria-label]="'Periods per week for ' + m.subjectName">
                     </td>
-                    <td>
+                    <td data-label="In timetable">
                       <span [class.short]="m.periodsPerWeek && m.placed < m.periodsPerWeek">
                         {{ m.placed }}{{ m.periodsPerWeek ? ' of ' + m.periodsPerWeek : '' }}
                       </span>
                     </td>
-                    <td class="row-actions"><button type="button" class="btn-danger btn-sm" (click)="askDeleteMapping(m)">Remove</button></td>
+                    <td data-label="Actions"><div class="actions"><button type="button" class="btn-danger btn-sm" (click)="askDeleteMapping(m)">Remove</button></div></td>
                   </tr>
                 } @empty {
-                  <tr><td colspan="5" class="empty">No subjects added for this class yet.</td></tr>
+                  <tr><td colspan="5" class="empty-state">No subjects added for this class yet.</td></tr>
                 }
               </tbody>
             </table>

@@ -109,7 +109,7 @@ $text-active: var(--foreground);
       }
 
       .brand-tag {
-        font-size: 11px;
+        font-size: 12px;
         font-weight: 500;
         color: var(--sidebar-foreground);
         margin-top: 2px;
@@ -292,10 +292,13 @@ $text-active: var(--foreground);
     background: transparent;
     color: var(--muted-foreground);
     font-family: inherit;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     text-decoration: none;
     cursor: pointer;
+    min-width: 0;
+    padding: 0 2px;
+    white-space: nowrap;
 
     svg {
       width: 24px;

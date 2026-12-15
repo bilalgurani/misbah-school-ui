@@ -15,35 +15,37 @@
     @if (loading()) {
       <div class="loader-container"><app-loader message="Loading..."></app-loader></div>
     } @else {
-      <div class="table-scroll">
+      <div class="table-responsive">
         <table class="data-table">
           <thead>
-            <tr><th>Name</th><th>Designation</th><th class="num">Basic</th><th class="num">Allowances</th><th class="num">Deductions</th><th class="num">Monthly net</th><th>Status</th><th></th></tr>
+            <tr><th>Name</th><th>Designation</th><th class="num">Basic</th><th class="num">Allowances</th><th class="num">Deductions</th><th class="num">Monthly net</th><th>Status</th><th>Actions</th></tr>
           </thead>
           <tbody>
             @for (e of employees(); track e.id) {
               <tr [class.inactive]="!e.active">
-                <td data-label="Name"><strong>{{ e.name }}</strong>@if (e.teacherId) { <small class="tag">Teacher</small> }</td>
+                <td data-label="Name" class="fw-medium">{{ e.name }}@if (e.teacherId) { <span class="badge tag">Teacher</span> }</td>
                 <td data-label="Designation">{{ e.designation || '-' }}</td>
                 <td data-label="Basic" class="num">{{ e.basic | inr }}</td>
                 <td data-label="Allowances" class="num">{{ e.allowances | inr }}</td>
                 <td data-label="Deductions" class="num">{{ e.fixedDeductions | inr }}</td>
                 <td data-label="Monthly net" class="num"><strong>{{ net(e) | inr }}</strong></td>
-                <td data-label="Status">{{ e.active ? 'Active' : 'Inactive' }}</td>
-                <td class="row-actions">
-                  <button type="button" class="btn-secondary btn-sm" (click)="edit(e)">Edit</button>
-                  <button type="button" class="btn-danger btn-sm" (click)="deleting.set(e)">Delete</button>
+                <td data-label="Status"><span class="badge" [class.badge-success]="e.active">{{ e.active ? 'Active' : 'Inactive' }}</span></td>
+                <td data-label="Actions">
+                  <div class="actions">
+                    <button type="button" class="btn-secondary btn-sm" (click)="edit(e)">Edit</button>
+                    <button type="button" class="btn-danger btn-sm" (click)="deleting.set(e)">Delete</button>
+                  </div>
                 </td>
               </tr>
             } @empty {
-              <tr><td colspan="8" class="empty">No staff yet. Use "Add all teachers" or "Add staff".</td></tr>
+              <tr><td colspan="8" class="empty-state">No staff yet. Use "Add all teachers" or "Add staff".</td></tr>
             }
           </tbody>
-          @if (employees().length > 0) {
-            <tfoot><tr><td colspan="5">Total monthly net (active staff)</td><td class="num"><strong>{{ monthlyTotal() | inr }}</strong></td><td colspan="2"></td></tr></tfoot>
-          }
         </table>
       </div>
+      @if (employees().length > 0) {
+        <div class="total-row"><span>Total monthly net (active staff)</span><strong>{{ monthlyTotal() | inr }}</strong></div>
+      }
     }
   </div>
 </div>

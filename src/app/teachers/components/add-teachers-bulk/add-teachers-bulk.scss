@@ -24,6 +24,7 @@ $text-muted: var(--muted-foreground);
   .back-link {
     display: inline-flex;
     align-items: center;
+    min-height: 40px;
     gap: 0.4rem;
     margin-bottom: 0.5rem;
     color: $text-muted;
@@ -74,6 +75,7 @@ $text-muted: var(--muted-foreground);
 }
 
 .table-wrap {
+  position: relative;
   overflow-x: auto;
 }
 
@@ -81,6 +83,97 @@ $text-muted: var(--muted-foreground);
   width: 100%;
   min-width: 1100px;
   border-collapse: collapse;
+
+  // On a phone each teacher becomes a card with labelled fields instead of a 1100px wide row.
+  @media (max-width: 639px) {
+    min-width: 0;
+
+    thead {
+      display: none;
+    }
+
+    tbody tr {
+      display: block;
+      position: relative;
+      margin-bottom: 0.875rem;
+      padding: 0.75rem;
+      border: 1px solid $border-color;
+      border-radius: var(--radius);
+    }
+
+    tbody td {
+      display: grid;
+      grid-template-columns: 6.5rem minmax(0, 1fr);
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.25rem 0;
+      border-top: none;
+
+      &::before {
+        content: attr(data-label);
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        color: $text-muted;
+      }
+
+      &.num {
+        display: block;
+        width: auto;
+        padding-bottom: 0.5rem;
+        text-align: left;
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: var(--foreground);
+
+        &::before {
+          content: 'Teacher ';
+        }
+      }
+
+      &.remove-cell {
+        position: absolute;
+        top: 0.25rem;
+        right: 0.25rem;
+        display: block;
+        padding: 0;
+
+        &::before {
+          content: none;
+        }
+      }
+
+      &:empty {
+        display: none;
+      }
+    }
+
+    tbody tr.error-row {
+      display: block;
+      margin: -0.5rem 0 0.875rem;
+      padding: 0;
+      border: none;
+
+      td {
+        display: block;
+
+        &::before {
+          content: none;
+        }
+      }
+    }
+
+    tbody td input,
+    tbody td select {
+      min-width: 0;
+      min-height: 44px;
+    }
+
+    tbody td .remove-btn {
+      width: 44px;
+      height: 44px;
+    }
+  }
 
   th {
     padding: 0.5rem;

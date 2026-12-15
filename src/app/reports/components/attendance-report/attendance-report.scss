@@ -41,6 +41,16 @@
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 0.75rem;
+
+  @media (max-width: 639px) {
+    .date-field {
+      flex: 1 1 100%;
+    }
+
+    .btn {
+      flex: 1 1 auto;
+    }
+  }
 }
 
 .date-field {
@@ -61,6 +71,11 @@
     color: var(--foreground);
     font: inherit;
     text-transform: none;
+
+    @media (max-width: 639px) {
+      width: 100%;
+      box-sizing: border-box;
+    }
   }
 }
 
@@ -189,7 +204,7 @@
   font-size: 0.875rem;
 
   .label {
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     font-weight: 700;
     text-transform: uppercase;
     color: var(--muted-foreground);
@@ -201,7 +216,7 @@
 
 .two-col {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
 
   @media (min-width: 900px) {
@@ -226,13 +241,17 @@
 
 .staff-stats {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.5rem;
   text-align: center;
   margin-bottom: 0.75rem;
 
+  @media (min-width: 640px) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
   strong { display: block; font-size: 1.25rem; }
-  span { font-size: 0.7rem; color: var(--muted-foreground); text-transform: uppercase; }
+  span { font-size: 0.75rem; color: var(--muted-foreground); text-transform: uppercase; }
 }
 
 .name-list {

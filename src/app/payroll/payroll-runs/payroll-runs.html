@@ -23,21 +23,21 @@
       @if (loading()) {
         <div class="loader-container"><app-loader message="Loading..."></app-loader></div>
       } @else {
-        <div class="table-scroll">
+        <div class="table-responsive">
           <table class="data-table">
-            <thead><tr><th>Month</th><th>Status</th><th class="num">Staff</th><th class="num">Net total</th><th>Paid</th><th></th></tr></thead>
+            <thead><tr><th>Month</th><th>Status</th><th class="num">Staff</th><th class="num">Net total</th><th>Paid</th><th>Actions</th></tr></thead>
             <tbody>
               @for (r of runs(); track r.id) {
                 <tr>
-                  <td><strong>{{ monthLabel(r.month) }}</strong></td>
-                  <td><span class="badge" [class.final]="r.status === 'FINALIZED'">{{ r.status === 'FINALIZED' ? 'Finalised' : 'Draft' }}</span></td>
-                  <td class="num">{{ r.employees }}</td>
-                  <td class="num">{{ r.totalNet | inr }}</td>
-                  <td>{{ r.paid }} of {{ r.employees }}</td>
-                  <td><button type="button" class="btn-secondary btn-sm" (click)="open(r)">Open</button></td>
+                  <td data-label="Month" class="fw-medium">{{ monthLabel(r.month) }}</td>
+                  <td data-label="Status"><span class="badge" [class.badge-success]="r.status === 'FINALIZED'" [class.badge-warning]="r.status !== 'FINALIZED'">{{ r.status === 'FINALIZED' ? 'Finalised' : 'Draft' }}</span></td>
+                  <td data-label="Staff" class="num">{{ r.employees }}</td>
+                  <td data-label="Net total" class="num">{{ r.totalNet | inr }}</td>
+                  <td data-label="Paid">{{ r.paid }} of {{ r.employees }}</td>
+                  <td data-label="Actions"><div class="actions"><button type="button" class="btn-secondary btn-sm" (click)="open(r)">Open</button></div></td>
                 </tr>
               } @empty {
-                <tr><td colspan="6" class="empty">No payroll yet. Add staff salaries first, then create a month.</td></tr>
+                <tr><td colspan="6" class="empty-state">No payroll yet. Add staff salaries first, then create a month.</td></tr>
               }
             </tbody>
           </table>
@@ -51,7 +51,7 @@
       <div class="card-body head-row">
         <div>
           <h3 class="run-title">{{ monthLabel(d.run.month) }}
-            <span class="badge" [class.final]="!isDraft()">{{ isDraft() ? 'Draft' : 'Finalised' }}</span></h3>
+            <span class="badge" [class.badge-success]="!isDraft()" [class.badge-warning]="isDraft()">{{ isDraft() ? 'Draft' : 'Finalised' }}</span></h3>
           <p class="meta">{{ d.run.workingDays }} working days &middot; {{ d.items.length }} staff &middot; Net total <strong>{{ totalNet() | inr }}</strong></p>
         </div>
         <div class="actions">
@@ -66,31 +66,33 @@
     </div>
 
     <div class="card">
-      <div class="table-scroll">
+      <div class="table-responsive">
         <table class="data-table">
           <thead>
             <tr>
               @if (!isDraft()) { <th class="chk"><input type="checkbox" [checked]="unpaid().length > 0 && selected().size === unpaid().length" (change)="toggleAllUnpaid()" aria-label="Select all unpaid"></th> }
               <th>Name</th><th class="num">Basic + allowances</th><th class="num">Bonus</th><th class="num">Deductions</th><th class="num">LOP days</th><th class="num">Net pay</th>
-              <th>{{ isDraft() ? '' : 'Paid' }}</th>
+              <th>{{ isDraft() ? 'Actions' : 'Paid' }}</th>
             </tr>
           </thead>
           <tbody>
             @for (i of d.items; track i.id) {
               <tr>
                 @if (!isDraft()) {
-                  <td class="chk">@if (!i.paidOn) { <input type="checkbox" [checked]="selected().has(i.id)" (change)="toggle(i.id)" [attr.aria-label]="'Select ' + i.employeeName"> }</td>
+                  <td data-label="Select" class="chk">@if (!i.paidOn) { <input type="checkbox" [checked]="selected().has(i.id)" (change)="toggle(i.id)" [attr.aria-label]="'Select ' + i.employeeName"> } @else { - }</td>
                 }
-                <td><strong>{{ i.employeeName }}</strong><small>{{ i.designation }}</small></td>
-                <td class="num">{{ i.basic + i.allowances | inr }}</td>
-                <td class="num">{{ i.bonus > 0 ? (i.bonus | inr) : '-' }}</td>
-                <td class="num">{{ i.totalDeductions > 0 ? (i.totalDeductions | inr) : '-' }}</td>
-                <td class="num">{{ i.lopDays > 0 ? i.lopDays : '-' }}</td>
-                <td class="num"><strong>{{ i.net | inr }}</strong></td>
-                <td class="row-actions">
+                <td data-label="Name" class="fw-medium">{{ i.employeeName }}<small>{{ i.designation }}</small></td>
+                <td data-label="Basic + allowances" class="num">{{ i.basic + i.allowances | inr }}</td>
+                <td data-label="Bonus" class="num">{{ i.bonus > 0 ? (i.bonus | inr) : '-' }}</td>
+                <td data-label="Deductions" class="num">{{ i.totalDeductions > 0 ? (i.totalDeductions | inr) : '-' }}</td>
+                <td data-label="LOP days" class="num">{{ i.lopDays > 0 ? i.lopDays : '-' }}</td>
+                <td data-label="Net pay" class="num"><strong>{{ i.net | inr }}</strong></td>
+                <td [attr.data-label]="isDraft() ? 'Actions' : 'Paid'">
                   @if (isDraft()) {
-                    <button type="button" class="btn-secondary btn-sm" (click)="openEdit(i)">Edit</button>
-                    <button type="button" class="btn-secondary btn-sm" (click)="askRemove(i)">Remove</button>
+                    <div class="actions">
+                      <button type="button" class="btn-secondary btn-sm" (click)="openEdit(i)">Edit</button>
+                      <button type="button" class="btn-secondary btn-sm" (click)="askRemove(i)">Remove</button>
+                    </div>
                   } @else if (i.paidOn) {
                     <span class="paid">Paid {{ i.paidOn | date: 'dd MMM' }} ({{ i.paidMode }})</span>
                   } @else {
