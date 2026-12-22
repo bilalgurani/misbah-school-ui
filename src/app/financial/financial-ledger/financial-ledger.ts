@@ -1,3 +1,4 @@
+import { FeeService } from '../../fees/fee.service';
 import { DatePipe } from '@angular/common';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -74,6 +75,8 @@ export class FinancialLedger implements OnInit, OnDestroy {
   saving = signal<boolean>(false);
   voidTarget = signal<LedgerEntry | null>(null);
   voidReason = '';
+  showDeleted = false;
+  private feeService = inject(FeeService);
   voiding = signal<boolean>(false);
 
   entryForm = this.fb.group({
@@ -184,7 +187,7 @@ export class FinancialLedger implements OnInit, OnDestroy {
     this.entriesRequest?.unsubscribe();
     this.isLoading.set(true);
     this.hasError.set(false);
-    this.entriesRequest = this.ledger.getEntries(this.applied, page, PAGE_SIZE).subscribe({
+    this.entriesRequest = this.ledger.getEntries(this.applied, page, PAGE_SIZE, this.showDeleted).subscribe({
       next: res => {
         this.items.set(res.items ?? []);
         this.total.set(res.total ?? 0);
@@ -290,16 +293,18 @@ export class FinancialLedger implements OnInit, OnDestroy {
     const reason = this.voidReason.trim();
     if (!target || !reason) return;
     this.voiding.set(true);
-    this.ledger.voidEntry(target.id, reason).subscribe({
+    (target.source === 'FEES'
+      ? this.feeService.voidPayment(target.id, reason)
+      : this.ledger.voidEntry(target.id, reason)).subscribe({
       next: () => {
         this.voiding.set(false);
         this.voidTarget.set(null);
-        this.toast.show('Entry voided.');
+        this.toast.show('Entry deleted.');
         this.refresh();
       },
       error: err => {
         this.voiding.set(false);
-        this.toast.showError(err, 'Failed to void the entry.');
+        this.toast.showError(err, 'Failed to delete the entry.');
       },
     });
   }

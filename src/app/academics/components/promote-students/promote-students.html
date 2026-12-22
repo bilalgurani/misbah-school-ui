@@ -1,110 +1,76 @@
 <div class="directory-container">
   <div class="page-header">
-    <h2>Promote / Detain Batch</h2>
+    <h2>Promote to Next Year</h2>
   </div>
 
   <div class="card toolbar-card">
-    <div class="form-row">
-      <!-- Source Section Picker -->
-      <div class="form-group">
-        <label>Source Section (Current) <span class="required-asterisk">*</span></label>
-        <select 
-          [ngModel]="sourceSectionId()" 
-          (ngModelChange)="onSourceSectionChange($event)" 
-          class="form-input"
-        >
-          <option [ngValue]="null">-- Select Source Section --</option>
-          @for (sec of classSections(); track sec.id) {
-            <option [ngValue]="sec.id">{{ sec.displayName || (sec.levelName + ' - ' + sec.division) }}</option>
-          }
-        </select>
-      </div>
-
-      <!-- Target Academic Year Picker -->
-      <div class="form-group">
-        <label>Target Academic Year <span class="required-asterisk">*</span></label>
-        <select 
-          [ngModel]="targetYearId()" 
-          (ngModelChange)="targetYearId.set($event)" 
-          class="form-input"
-        >
-          <option [ngValue]="null">-- Select Academic Year --</option>
-          @for (y of targetYears(); track y.id) {
-            <option [ngValue]="y.id">{{ y.name }}</option>
-          }
-        </select>
-      </div>
+    <div class="form-group">
+      <label for="target-year">New academic year</label>
+      <select id="target-year" class="form-input" [ngModel]="targetYearId()" (ngModelChange)="targetYearId.set($event)">
+        <option [ngValue]="null">Select year</option>
+        @for (y of targetYears(); track y.id) { <option [ngValue]="y.id">{{ y.name }}</option> }
+      </select>
+      @if (!loading() && !targetYears().length) { <small>Create the next academic year first.</small> }
     </div>
   </div>
 
   <div class="card table-card">
-    <div class="table-responsive">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Roll No</th>
-            <th>Student Name</th>
-            <th>Outcome</th>
-            <th>Target Section</th>
-            <th>New Roll No</th>
-          </tr>
-        </thead>
-        <tbody>
-          @if (isLoadingStudents()) {
-            <tr>
-              <td colspan="5" class="empty-state text-center py-4"><app-loader message="Loading active students..."></app-loader></td>
-            </tr>
-          } @else if (students().length === 0) {
-            <tr>
-              <td colspan="5" class="empty-state text-center py-4">
-                {{ sourceSectionId() ? 'No active students found in this section.' : 'Please select a source section to view students.' }}
-              </td>
-            </tr>
-          } @else {
-            @for (s of students(); track s.studentId) {
-              <tr class="student-row">
-                <td data-label="Roll No" class="roll-cell">{{ s.currentRollNo }}</td>
-                <td data-label="Student Name" class="fw-medium name-cell">{{ s.studentName }}</td>
-                <td data-label="Outcome" class="input-cell">
-                  <select [(ngModel)]="s.outcome" (ngModelChange)="onOutcomeChange(s)" class="form-input table-control">
-                    <option value="PROMOTED">PROMOTED</option>
-                    <option value="DETAINED">DETAINED</option>
-                  </select>
-                </td>
-                <td data-label="Target Section" class="input-cell">
-                  <select [(ngModel)]="s.targetClassSectionId" class="form-input table-control">
-                    <option [ngValue]="null">-- Select Target --</option>
-                    @for (sec of classSections(); track sec.id) {
-                      <option [ngValue]="sec.id">{{ sec.displayName || (sec.levelName + ' - ' + sec.division) }}</option>
+    @if (loading()) {
+      <app-loader message="Loading classes..."></app-loader>
+    } @else {
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead><tr><th>Current class</th><th>Students</th><th>Moves to</th><th>Repeating</th></tr></thead>
+          <tbody>
+            @for (row of rows(); track row.section.id) {
+              <tr>
+                <td data-label="Current class" class="fw-medium">{{ row.section.displayName }}</td>
+                <td data-label="Students">{{ row.students.length }}</td>
+                <td data-label="Moves to">
+                  <select class="form-input" [attr.aria-label]="'New class for ' + row.section.displayName"
+                    [ngModel]="row.target" (ngModelChange)="setTarget(row, $event)">
+                    <option [ngValue]="null">Choose</option>
+                    <option ngValue="OUT">Passed out (leaves school)</option>
+                    @for (s of sections(); track s.id) {
+                      @if (s.id !== row.section.id) { <option [ngValue]="s.id">{{ s.displayName }}</option> }
                     }
                   </select>
                 </td>
-                <td data-label="New Roll No" class="input-cell">
-                  <input type="text" [(ngModel)]="s.targetRollNo" class="form-input table-control" placeholder="New Roll #">
+                <td data-label="Repeating">
+                  <button type="button" class="btn-secondary btn-sm" [attr.aria-expanded]="openId() === row.section.id"
+                    (click)="openId.set(openId() === row.section.id ? null : row.section.id)">Choose students</button>
                 </td>
               </tr>
+              @if (openId() === row.section.id) {
+                <tr>
+                  <td colspan="4">
+                    <p>Tick only those who stay in {{ row.section.displayName }}.</p>
+                    @for (s of row.students; track s.studentId) {
+                      <label class="check-row">
+                        <input type="checkbox" [checked]="detained().has(s.studentId)" (change)="toggleDetained(s.studentId)">
+                        {{ s.rollNo }}. {{ s.studentName ?? s.name }}
+                      </label>
+                    }
+                  </td>
+                </tr>
+              }
+            } @empty {
+              <tr><td colspan="4" class="empty-state">No students are waiting to be promoted.</td></tr>
             }
-          }
-        </tbody>
-      </table>
-    </div>
-    
-    <div class="card-footer">
-      <div class="validation-container">
-        @if (!targetYearId()) {
-          <span class="validation-warning-text">⚠️ Select Target Academic Year</span>
-        } @else if (students().length === 0) {
-          <span class="validation-warning-text">⚠️ Select Source Section with students</span>
-        }
+          </tbody>
+        </table>
       </div>
-
-      <button 
-        class="btn-primary process-btn" 
-        [disabled]="isSubmitting() || !targetYearId() || students().length === 0" 
-        (click)="submitPromotions()"
-      >
-        {{ isSubmitting() ? 'Processing...' : 'Process Promotions' }}
+    }
+    <div class="card-footer">
+      <span>{{ counts().promoted }} promoted, {{ counts().detained }} repeating, {{ counts().passed }} passing out</span>
+      <button type="button" class="btn-primary" [disabled]="!ready() || saving()" (click)="confirming.set(true)">
+        {{ saving() ? 'Processing...' : 'Promote whole school' }}
       </button>
     </div>
   </div>
 </div>
+
+@if (confirming()) {
+  <app-confirm-dialog title="Promote whole school" [message]="message()" confirmLabel="Promote"
+    (confirmed)="submit()" (cancelled)="confirming.set(false)"></app-confirm-dialog>
+}

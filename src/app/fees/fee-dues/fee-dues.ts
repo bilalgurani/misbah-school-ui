@@ -1,5 +1,5 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
-import { Subscription } from 'rxjs';
+import { concatMap, from, Subscription, toArray } from 'rxjs';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
@@ -39,6 +39,46 @@ export class FeeDues implements OnInit {
   classSectionId = signal<number | null>(null);
   overdueOnly = signal<boolean>(false);
   searchQuery = signal<string>('');
+
+  removing = signal<FeeDueRow | null>(null);
+  removeReason = '';
+  isRemoving = signal(false);
+
+  /** Waives what is still owed with a recorded discount, which can be removed again in Collect Fee. */
+  confirmRemove(): void {
+    const row = this.removing();
+    const reason = this.removeReason.trim();
+    if (!row || !reason) return;
+    this.isRemoving.set(true);
+    this.feeService.getStudentFees(row.studentId).pipe(
+      concatMap(d => from(d.installments.filter(i => i.balance > 0))),
+      concatMap(i => this.feeService.addAdjustment({
+        studentId: row.studentId, installmentId: i.installmentId, kind: 'DISCOUNT',
+        amount: i.balance, percent: null, reason,
+      })),
+      toArray(),
+    ).subscribe({
+      next: () => {
+        this.isRemoving.set(false);
+        this.removing.set(null);
+        this.toast.show(`Pending fee removed for ${row.name}.`);
+        this.reload();
+      },
+      error: err => {
+        this.isRemoving.set(false);
+        this.removing.set(null);
+        this.toast.showError(err, 'Could not remove all of the pending fee');
+        this.reload();
+      },
+    });
+  }
+
+  private reload(): void {
+    this.feeService.getSummary().subscribe({ next: s => this.summary.set(s), error: () => undefined });
+    // Step back a page if the only row on this one has just been removed.
+    if (this.dues().length === 1 && this.page() > 1) this.page.update(p => p - 1);
+    this.loadDues();
+  }
 
   page = signal(1);
   pageSize = signal(25);

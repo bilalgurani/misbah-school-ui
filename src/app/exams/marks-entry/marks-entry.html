@@ -143,6 +143,7 @@
       </div>
 
       <div class="sheet-footer">
+        <button type="button" class="btn-danger" (click)="clearAll()" [disabled]="isSaving() || entered() === 0">Clear all marks</button>
         @if (dirty()) {
           <button type="button" class="btn-secondary" (click)="requestDiscard()" [disabled]="isSaving()">Discard changes</button>
         }

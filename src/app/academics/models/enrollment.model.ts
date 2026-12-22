@@ -17,9 +17,9 @@ export interface StudentEnrollment {
 export interface PromotionItemDto {
   studentId: number;
   currentEnrollmentId: number;
-  targetClassSectionId: number;
+  targetClassSectionId: number | null;
   targetRollNo: string;
-  outcome: 'PROMOTED' | 'DETAINED';
+  outcome: 'PROMOTED' | 'DETAINED' | 'PASSED_OUT';
 }
 
 export interface PromotionRequestDto {

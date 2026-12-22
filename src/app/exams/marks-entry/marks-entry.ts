@@ -239,6 +239,11 @@ export class MarksEntry implements OnInit {
     this.confirmDiscard.set(false);
   }
 
+  /** Empties the sheet on screen; nothing is deleted until Save is pressed. */
+  clearAll(): void {
+    this.rows.update(list => list.map(r => ({ ...r, marks: null, absent: false })));
+  }
+
   discard(): void {
     this.confirmDiscard.set(false);
     this.submitted.set(false);

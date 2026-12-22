@@ -59,7 +59,7 @@
       <button type="button" class="btn-secondary" (click)="loadSummary()">Retry</button>
     </div>
   } @else if (summary(); as s) {
-    <p class="period muted">Period: {{ s.from | date: 'dd MMM yyyy' }} – {{ s.to | date: 'dd MMM yyyy' }}. Voided entries are excluded.</p>
+    <p class="period muted">Period: {{ s.from | date: 'dd MMM yyyy' }} – {{ s.to | date: 'dd MMM yyyy' }}. Deleted entries are excluded.</p>
     <div class="stat-grid">
       <div class="stat-card success"><span class="stat-label">Total income</span><span class="stat-value">{{ s.income | inr }}</span></div>
       <div class="stat-card danger"><span class="stat-label">Total expense</span><span class="stat-value">{{ s.expense | inr }}</span></div>
@@ -144,6 +144,9 @@
         <button type="button" class="btn-secondary" (click)="loadEntries(page())">Retry</button>
       </div>
     } @else {
+      <label class="check-row">
+        <input type="checkbox" [(ngModel)]="showDeleted" (ngModelChange)="loadEntries(0)"> Show deleted entries
+      </label>
       <div class="table-responsive">
         <table class="data-table">
           <thead>
@@ -169,7 +172,7 @@
                 <td data-label="Description" class="desc">
                   <span class="text">{{ e.description }}</span>
                   @if (e.voided) {
-                    <span class="void-note">Voided: {{ e.voidReason }}</span>
+                    <span class="void-note">Deleted: {{ e.voidReason }}</span>
                   }
                 </td>
                 <td data-label="Amount" class="num fw-medium amount" [class.pos]="e.type === 'INCOME'" [class.neg]="e.type === 'EXPENSE'">
@@ -180,10 +183,11 @@
                 <td data-label="Action">
                   @if (e.source === 'FEES') {
                     <a class="btn-secondary btn-sm" [routerLink]="['/fees/receipt', e.id]">Receipt</a>
+                    @if (!e.voided) { <button type="button" class="btn-danger btn-sm" (click)="openVoid(e)">Delete</button> }
                   } @else if (e.source === 'PAYROLL') {
                     <a class="btn-secondary btn-sm" routerLink="/payroll">Payroll</a>
                   } @else if (!e.voided) {
-                    <button type="button" class="btn-secondary btn-sm" (click)="openVoid(e)">Void</button>
+                    <button type="button" class="btn-secondary btn-sm" (click)="openVoid(e)">Delete</button>
                   } @else {
                     <span class="muted">-</span>
                   }
@@ -287,12 +291,12 @@
   <div class="modal-backdrop" (click)="closeVoid()">
     <div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="void-title" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h3 id="void-title">Void entry</h3>
+        <h3 id="void-title">Delete entry</h3>
         <button type="button" class="close-btn" (click)="closeVoid()" aria-label="Close dialog">&times;</button>
       </div>
       <div class="modal-body">
         <p>
-          Void "{{ t.description }}" ({{ t.amount | inr }}, {{ t.entryDate | date: 'dd MMM yyyy' }})?
+          Delete "{{ t.description }}" ({{ t.amount | inr }}, {{ t.entryDate | date: 'dd MMM yyyy' }})?
           It stays in the list, struck through, and is excluded from totals. This cannot be undone.
         </p>
         <div class="form-group">
@@ -303,7 +307,7 @@
       <div class="modal-footer">
         <button type="button" class="btn-secondary" (click)="closeVoid()" [disabled]="voiding()">Cancel</button>
         <button type="button" class="btn-danger" (click)="confirmVoid()" [disabled]="voiding() || !voidReason.trim()">
-          {{ voiding() ? 'Please wait...' : 'Void entry' }}
+          {{ voiding() ? 'Please wait...' : 'Delete entry' }}
         </button>
       </div>
     </div>

@@ -1,159 +1,163 @@
-import { Component, computed, inject, signal, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { forkJoin } from 'rxjs';
 import { EnrollmentService } from '../../services/enrollment.service';
 import { AcademicYearService } from '../../services/academic-year.service';
 import { AcademicYear } from '../../models/academic-year.model';
-import { PromotionItemDto } from '../../models/enrollment.model';
+import { PromotionItemDto, StudentEnrollment } from '../../models/enrollment.model';
 import { AttendanceApiService } from '../../../attendance/services/attendance-api.service';
 import { ClassSection } from '../../../attendance/models/attendance.models';
 import { ToastService } from '../../../shared/services/toast.service';
 import { LoaderComponent } from '../../../shared/component/loader.component';
+import { ConfirmDialogComponent } from '../../../shared/component/confirm-dialog.component';
 
-interface StudentPromotionRow extends Omit<PromotionItemDto, 'targetClassSectionId'> {
-  studentName: string;
-  currentRollNo: string;
-  targetClassSectionId: number | null;
-}
+type Target = number | 'OUT' | null;
+interface Row { section: ClassSection; students: (StudentEnrollment & { studentName?: string })[]; target: Target; }
 
 @Component({
-  imports: [CommonModule, FormsModule, LoaderComponent],
+  imports: [FormsModule, LoaderComponent, ConfirmDialogComponent],
   selector: 'app-promote-students',
   styleUrls: ['./promote-students.scss', '../../shared/academic-shared.scss'],
   templateUrl: './promote-students.html',
 })
 export class PromoteStudents implements OnInit {
-  private enrollmentService = inject(EnrollmentService);
+  private enrollments = inject(EnrollmentService);
   private yearService = inject(AcademicYearService);
   private attendanceApi = inject(AttendanceApiService);
   private toast = inject(ToastService);
 
-  academicYears = signal<AcademicYear[]>([]);
-  // Students move forward in time, so only years after the current one are valid targets.
+  years = signal<AcademicYear[]>([]);
   targetYears = computed(() => {
-    const current = this.academicYears().find(y => y.current);
-    return current
-      ? this.academicYears().filter(y => y.startDate > current.startDate)
-      : this.academicYears();
+    const current = this.years().find(y => y.current);
+    return current ? this.years().filter(y => y.startDate > current.startDate) : [];
   });
-  classSections = signal<ClassSection[]>([]);
-
-  sourceSectionId = signal<number | null>(null);
   targetYearId = signal<number | null>(null);
+  sections = signal<ClassSection[]>([]);
+  rows = signal<Row[]>([]);
+  detained = signal(new Set<number>());
+  openId = signal<number | null>(null);
+  loading = signal(true);
+  saving = signal(false);
+  confirming = signal(false);
 
-  students = signal<StudentPromotionRow[]>([]);
-  isSubmitting = signal<boolean>(false);
-  isLoadingStudents = signal<boolean>(false);
+  counts = computed(() => {
+    let promoted = 0, passed = 0, detained = 0;
+    for (const row of this.rows()) {
+      for (const s of row.students) {
+        if (this.detained().has(s.studentId)) detained++;
+        else if (row.target === 'OUT') passed++;
+        else promoted++;
+      }
+    }
+    return { promoted, passed, detained, total: promoted + passed + detained };
+  });
+  ready = computed(() => !!this.targetYearId() && this.counts().total > 0 && this.rows().every(r => r.target !== null));
+  message = computed(() => {
+    const c = this.counts();
+    return `Promote ${c.promoted}, keep ${c.detained} in the same class and pass out ${c.passed} student(s)? `
+      + 'Passed-out students leave the current class lists immediately. This cannot be undone in one step.';
+  });
 
   ngOnInit(): void {
-    // Fetch academic years
     this.yearService.getAll().subscribe({
-      next: years => this.academicYears.set(years),
-      error: err => this.toast.showError(err, 'Failed to load academic years.')
+      next: years => {
+        this.years.set(years);
+        this.targetYearId.set(this.targetYears()[0]?.id ?? null);
+      },
+      error: err => this.toast.showError(err, 'Failed to load academic years.'),
     });
-
-    // Fetch class sections using AttendanceApiService
     this.attendanceApi.getClassSections().subscribe({
-      next: sections => this.classSections.set(sections),
-      error: err => this.toast.showError(err, 'Failed to load classes.')
+      next: sections => {
+        this.sections.set(sections);
+        this.load();
+      },
+      error: err => {
+        this.loading.set(false);
+        this.toast.showError(err, 'Failed to load classes.');
+      },
     });
   }
 
-  onSourceSectionChange(sectionId: number | null): void {
-    this.sourceSectionId.set(sectionId);
-    if (!sectionId) {
-      this.students.set([]);
+  private load(): void {
+    const sections = this.sections();
+    if (!sections.length) {
+      this.loading.set(false);
       return;
     }
-    this.loadActiveStudents(sectionId);
-  }
-
-  loadActiveStudents(sectionId: number): void {
-    this.isLoadingStudents.set(true);
-
-    this.enrollmentService.getActiveEnrollmentsBySection(sectionId).subscribe({
-      next: (enrollments: any[]) => {
-        const mappedStudents: StudentPromotionRow[] = enrollments.map((e) => {
-          // Extracts single name field directly from API response
-          const studentName = e.studentName ?? e.name ?? e.student?.name ?? `Student #${e.studentId}`;
-          const rollNumber = e.rollNo ?? e.rollNumber ?? '';
-
-          return {
-            studentId: e.studentId ?? e.student?.id,
-            currentEnrollmentId: e.id,
-            studentName: studentName,
-            currentRollNo: rollNumber,
-            // Left empty so a promoted student can't silently stay in the same section.
-            targetClassSectionId: null,
-            targetRollNo: rollNumber,
-            outcome: 'PROMOTED'
-          };
-        });
-
-        this.students.set(mappedStudents);
-        this.isLoadingStudents.set(false);
+    this.loading.set(true);
+    forkJoin(sections.map(s => this.enrollments.getActiveEnrollmentsBySection(s.id))).subscribe({
+      next: lists => {
+        this.rows.set(sections.map((section, i) => ({
+          section, students: lists[i], target: this.suggest(section),
+        })).filter(r => r.students.length > 0));
+        this.detained.set(new Set());
+        this.loading.set(false);
       },
-      error: (err) => {
+      error: err => {
+        this.loading.set(false);
         this.toast.showError(err, 'Failed to load students.');
-        this.students.set([]);
-        this.isLoadingStudents.set(false);
-      }
+      },
     });
   }
 
-  onOutcomeChange(row: StudentPromotionRow): void {
-    const source = this.sourceSectionId();
-    if (row.outcome === 'DETAINED') {
-      row.targetClassSectionId = source;
-    } else if (row.targetClassSectionId === source) {
-      row.targetClassSectionId = null;
-    }
+  /** Next class, same division. The final class passes out. */
+  private suggest(section: ClassSection): Target {
+    const levels = [...new Set(this.sections().map(s => s.levelName))];
+    const next = levels[levels.indexOf(section.levelName) + 1];
+    if (next === undefined) return 'OUT';
+    const options = this.sections().filter(s => s.levelName === next);
+    return options.find(s => s.division === section.division)?.id ?? (options.length === 1 ? options[0].id : null);
   }
 
-  submitPromotions(): void {
-    const targetYr = Number(this.targetYearId());
-    if (!targetYr || this.students().length === 0) {
-      this.toast.show('Please select a target academic year.', 'error');
-      return;
+  setTarget(row: Row, target: Target): void {
+    this.rows.update(list => list.map(r => r === row ? { ...r, target } : r));
+  }
+
+  toggleDetained(studentId: number): void {
+    this.detained.update(set => {
+      const next = new Set(set);
+      if (!next.delete(studentId)) next.add(studentId);
+      return next;
+    });
+  }
+
+  submit(): void {
+    this.confirming.set(false);
+    const year = this.targetYearId();
+    if (!year || !this.ready()) return;
+
+    const items: (PromotionItemDto & { name: string })[] = this.rows().flatMap(row => row.students.map(s => {
+      const stays = this.detained().has(s.studentId);
+      const out = !stays && row.target === 'OUT';
+      return {
+        studentId: s.studentId,
+        currentEnrollmentId: s.id,
+        targetClassSectionId: out ? null : stays ? row.section.id : row.target as number,
+        targetRollNo: '',
+        outcome: stays ? 'DETAINED' as const : out ? 'PASSED_OUT' as const : 'PROMOTED' as const,
+        name: s.studentName ?? s.name ?? '',
+      };
+    }));
+    // New roll numbers run alphabetically within each new class.
+    const nextRoll = new Map<number, number>();
+    for (const item of [...items].sort((a, b) => a.name.localeCompare(b.name))) {
+      if (item.targetClassSectionId === null) continue;
+      const roll = (nextRoll.get(item.targetClassSectionId) ?? 0) + 1;
+      nextRoll.set(item.targetClassSectionId, roll);
+      item.targetRollNo = String(roll);
     }
 
-    const hasInvalidTarget = this.students().some(s => !s.targetClassSectionId);
-    if (hasInvalidTarget) {
-      this.toast.show('Please select a target class section for all students before submitting.', 'error');
-      return;
-    }
-
-    const source = this.sourceSectionId();
-    const stuckPromotions = this.students().filter(s => s.outcome === 'PROMOTED' && s.targetClassSectionId === source);
-    if (stuckPromotions.length > 0) {
-      this.toast.show(`${stuckPromotions.length} promoted student(s) still have the current section as target. Pick the next class, or mark them DETAINED.`, 'error');
-      return;
-    }
-
-    this.isSubmitting.set(true);
-
-    const payload = {
-      targetAcademicYearId: targetYr,
-      items: this.students().map((s) => ({
-        studentId: Number(s.studentId),
-        currentEnrollmentId: Number(s.currentEnrollmentId),
-        targetClassSectionId: Number(s.targetClassSectionId),
-        targetRollNo: String(s.targetRollNo ?? ''),
-        outcome: s.outcome
-      }))
-    };
-
-    this.enrollmentService.promoteOrDetain(payload).subscribe({
+    this.saving.set(true);
+    this.enrollments.promoteOrDetain({ targetAcademicYearId: year, items: items.map(({ name, ...item }) => item) }).subscribe({
       next: () => {
-        this.isSubmitting.set(false);
-        this.toast.show('Promotions processed successfully!');
-        this.students.set([]);
-        this.sourceSectionId.set(null);
+        this.saving.set(false);
+        this.toast.show('Promotion completed for the whole school.');
+        this.load();
       },
-      error: (err) => {
-        this.isSubmitting.set(false);
+      error: err => {
+        this.saving.set(false);
         this.toast.showError(err, 'Failed to process promotions.');
-      }
+      },
     });
   }
 }

@@ -45,6 +45,7 @@ export class AdmissionList implements OnInit {
   editNotes = signal('');
   isSaving = signal(false);
 
+  yearSummary = signal<{ year: string; newAdmissions: number; returning: number } | null>(null);
   admitting = signal<Application | null>(null);
   admitSectionId = signal<number | null>(null);
   deleting = signal<Application | null>(null);
@@ -61,6 +62,10 @@ export class AdmissionList implements OnInit {
   }
 
   load(): void {
+    this.api.yearSummary().subscribe({
+      next: s => this.yearSummary.set(s),
+      error: () => this.yearSummary.set(null),
+    });
     this.loading.set(true);
     this.api.list(this.filter(), this.query()).subscribe({
       next: result => {

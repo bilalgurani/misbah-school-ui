@@ -92,8 +92,8 @@ export class LedgerService {
     return this.http.get<LedgerCategories>(`${this.apiUrl}/categories`);
   }
 
-  getEntries(filters: LedgerFilters, page: number, size: number): Observable<LedgerPage> {
-    let params = this.filterParams(filters).set('page', page).set('size', size);
+  getEntries(filters: LedgerFilters, page: number, size: number, showDeleted = false): Observable<LedgerPage> {
+    let params = this.filterParams(filters).set('showDeleted', showDeleted).set('page', page).set('size', size);
     if (filters.type) params = params.set('type', filters.type);
     if (filters.category) params = params.set('category', filters.category);
     return this.http.get<LedgerPage>(`${this.apiUrl}/entries`, { params });

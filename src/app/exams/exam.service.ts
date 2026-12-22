@@ -242,8 +242,8 @@ export class ExamService {
     return this.http.put<Exam>(`${this.baseUrl}/exams/${examId}/ia-links`, request);
   }
 
-  deleteExam(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.baseUrl}/exams/${id}`);
+  deleteExam(id: number, withMarks = false): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/exams/${id}?withMarks=${withMarks}`);
   }
 
   getExamSubjects(examId: number, classLevelId?: number | null): Observable<ExamSubject[]> {

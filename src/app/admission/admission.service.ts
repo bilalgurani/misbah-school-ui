@@ -85,6 +85,10 @@ export class AdmissionService {
     return this.http.post<{ studentId: number; rollNo: number }>(`${this.base}/${id}/admit`, { classSectionId });
   }
 
+  yearSummary(): Observable<{ year: string; newAdmissions: number; returning: number }> {
+    return this.http.get<{ year: string; newAdmissions: number; returning: number }>(`${this.base}/year-summary`);
+  }
+
   delete(id: number): Observable<void> {
     return this.http.delete<void>(`${this.base}/${id}`);
   }

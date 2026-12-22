@@ -22,7 +22,7 @@ interface CopyOutcome {
   error: string | null;
 }
 
-type DeleteTarget = { kind: 'subject'; item: Subject } | { kind: 'exam'; item: Exam };
+type DeleteTarget = { kind: 'subject'; item: Subject } | { kind: 'exam'; item: Exam; withMarks?: boolean };
 
 @Component({
   imports: [ReactiveFormsModule, FormsModule, DatePipe, LoaderComponent, ConfirmDialogComponent],
@@ -262,7 +262,7 @@ export class ExamSetup implements OnInit {
         },
       });
     } else {
-      this.examService.deleteExam(target.item.id).subscribe({
+      this.examService.deleteExam(target.item.id, target.withMarks).subscribe({
         next: () => {
           this.exams.update(list => list.filter(e => e.id !== target.item.id));
           this.syncIaPanel();
@@ -275,7 +275,13 @@ export class ExamSetup implements OnInit {
         },
         error: (err) => {
           this.isDeleting.set(false);
-          this.toast.showError(err, 'Failed to delete exam');
+          const message: string = (typeof err?.error === 'string' ? err.error : err?.error?.message) ?? '';
+          // Marks exist: ask a second time before removing them as well.
+          if (!target.withMarks && message.startsWith('Marks are already entered')) {
+            this.deleteTarget.set({ ...target, withMarks: true });
+          } else {
+            this.toast.showError(err, 'Failed to delete exam');
+          }
         },
       });
     }
@@ -284,7 +290,9 @@ export class ExamSetup implements OnInit {
   deleteMessage(target: DeleteTarget): string {
     return target.kind === 'subject'
       ? `Delete subject ${target.item.name}? This cannot be undone.`
-      : `Delete exam ${target.item.name}? This cannot be undone.`;
+      : target.withMarks
+        ? `${target.item.name} has marks entered. Delete the exam AND every student's marks for it, in all classes? This cannot be undone.`
+        : `Delete exam ${target.item.name}? This cannot be undone.`;
   }
 
   onPaperExamChange(value: number | null): void {

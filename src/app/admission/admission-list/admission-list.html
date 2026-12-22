@@ -10,6 +10,13 @@
   <p class="intro">Parents can apply at <a [href]="applyLink" target="_blank" rel="noopener noreferrer">{{ applyLink }}</a>. Their applications appear here.
     Follow up, then press Admit to add the child to a class as a student.</p>
 
+  @if (yearSummary(); as y) {
+    <div class="stat-grid">
+      <div class="stat-card success"><span class="stat-label">New admissions {{ y.year }}</span><span class="stat-value">{{ y.newAdmissions }}</span></div>
+      <div class="stat-card"><span class="stat-label">Returning students</span><span class="stat-value">{{ y.returning }}</span></div>
+    </div>
+  }
+
   <div class="card">
     <div class="tabs" role="tablist">
       <button type="button" class="tab" role="tab" [class.active]="filter() === null" [attr.aria-selected]="filter() === null" (click)="setFilter(null)">All ({{ total() }})</button>

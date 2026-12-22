@@ -93,6 +93,7 @@
                 <td data-label="Oldest Due">{{ d.oldestDueDate ? (d.oldestDueDate | date: 'dd MMM yyyy') : '-' }}</td>
                 <td data-label="Action" class="actions">
                   <a [routerLink]="['/fees/collect']" [queryParams]="{ studentId: d.studentId }" class="btn-secondary btn-sm">Collect</a>
+                  <button type="button" class="btn-danger btn-sm" (click)="removeReason = ''; removing.set(d)">Delete</button>
                   @if (quickLinks().get(d.studentId); as link) {
                     <a class="btn-secondary btn-sm" [href]="link.whatsapp" target="_blank" rel="noopener noreferrer"
                        [attr.aria-label]="'WhatsApp reminder to the parent of ' + d.name">WhatsApp</a>
@@ -114,3 +115,20 @@
     }
   </div>
 </div>
+
+@if (removing(); as r) {
+  <div class="modal-backdrop">
+    <div class="modal-card" role="alertdialog" aria-modal="true" aria-label="Delete pending fee">
+      <div class="modal-header"><h3>Delete pending fee</h3></div>
+      <div class="modal-body">
+        <p>Waive {{ r.balance | inr }} owed by {{ r.name }}? Payments already made are kept.</p>
+        <label for="remove-reason">Reason (required)</label>
+        <input id="remove-reason" class="form-input" maxlength="200" [(ngModel)]="removeReason">
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" (click)="removing.set(null)" [disabled]="isRemoving()">Cancel</button>
+        <button type="button" class="btn-danger" (click)="confirmRemove()" [disabled]="isRemoving() || !removeReason.trim()">Delete</button>
+      </div>
+    </div>
+  </div>
+}
