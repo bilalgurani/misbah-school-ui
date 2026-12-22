@@ -3,6 +3,8 @@ import { DatePipe } from '@angular/common';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AdjustmentRequest, FeeAdjustment, FeeService, PaymentMode, StudentFeeDetails, StudentInstallmentStatus } from '../fee.service';
+import { AttendanceApiService } from '../../attendance/services/attendance-api.service';
+import { ClassSection } from '../../attendance/models/attendance.models';
 import { StudentService } from '../../students/student.service';
 import { ToastService } from '../../shared/services/toast.service';
 import { LoaderComponent } from '../../shared/component/loader.component';
@@ -29,6 +31,12 @@ export class FeeCollection implements OnInit {
   studentsLoading = signal<boolean>(false);
   searchQuery = signal<string>('');
 
+  private attendanceApi = inject(AttendanceApiService);
+  classSections = signal<ClassSection[]>([]);
+  classId = signal<number | null>(null);
+  classStudents = signal<any[]>([]);
+  balances = signal(new Map<number, number>());
+
   details = signal<StudentFeeDetails | null>(null);
   isLoading = signal<boolean>(false);
   loadFailed = signal<boolean>(false);
@@ -53,7 +61,7 @@ export class FeeCollection implements OnInit {
   matches = computed(() => {
     const query = this.searchQuery().toLowerCase().trim();
     if (!query) return [];
-    return this.students()
+    return (this.classId() ? this.classStudents() : this.students())
       .filter(s =>
         (s.name ?? '').toLowerCase().includes(query) ||
         (s.rollNo !== null && s.rollNo !== undefined && String(s.rollNo).toLowerCase().includes(query)))
@@ -80,9 +88,33 @@ export class FeeCollection implements OnInit {
       },
     });
 
+    this.attendanceApi.getClassSections().subscribe({
+      next: list => this.classSections.set(list),
+      error: err => this.toast.showError(err, 'Failed to load classes'),
+    });
+    const saved = Number(sessionStorage.getItem('feeClass'));
+    if (saved) this.selectClass(saved);
+
     this.route.queryParamMap.subscribe(params => {
       const id = Number(params.get('studentId'));
       if (id > 0 && this.details()?.studentId !== id) this.loadFees(id);
+    });
+  }
+
+  selectClass(value: number | null): void {
+    const id = value ? Number(value) : null;
+    this.classId.set(id);
+    this.classStudents.set([]);
+    this.balances.set(new Map());
+    sessionStorage.setItem('feeClass', String(id ?? ''));
+    if (!id) return;
+    this.studentService.getStudents(id).subscribe({
+      next: list => { if (id === this.classId()) this.classStudents.set(list); },
+      error: err => this.toast.showError(err, 'Failed to load students'),
+    });
+    this.feeService.getDues(id, false).subscribe({
+      next: list => { if (id === this.classId()) this.balances.set(new Map(list.map(d => [d.studentId, d.balance]))); },
+      error: err => this.toast.showError(err, 'Failed to load balances'),
     });
   }
 

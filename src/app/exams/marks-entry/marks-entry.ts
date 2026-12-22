@@ -79,7 +79,7 @@ export class MarksEntry implements OnInit {
 
   ngOnInit(): void {
     this.examService.getClassSections().subscribe({
-      next: (data) => this.sections.set(data),
+      next: (data) => { this.sections.set(data); this.restorePick(); },
       error: (err) => this.toast.showError(err, 'Failed to load class sections'),
     });
     this.yearService.getAll().subscribe({
@@ -106,6 +106,7 @@ export class MarksEntry implements OnInit {
       next: (data) => {
         this.exams.set(data);
         this.isLoadingMeta.set(false);
+        this.restorePick();
       },
       error: (err) => {
         this.isLoadingMeta.set(false);
@@ -113,6 +114,22 @@ export class MarksEntry implements OnInit {
       },
     });
   }
+
+  /** Reopens the exam and class used last time. */
+  private restorePick(): void {
+    if (this.examId() !== null || !this.exams().length || !this.sections().length) return;
+    const [exam, section] = (localStorage.getItem('marksPick') ?? '').split(',').map(Number);
+    if (!this.exams().some(e => e.id === exam) || !this.sections().some(s => s.id === section)) return;
+    this.examId.set(exam);
+    this.sectionId.set(section);
+    this.loadSubjects();
+  }
+
+  nextSubject = computed(() => {
+    const list = this.subjectOptions();
+    const i = list.findIndex(o => o.subjectId === this.subjectId());
+    return i >= 0 ? list[i + 1] ?? null : null;
+  });
 
   private errorMessage(err: any, fallback: string): string {
     const body = err?.error;
@@ -159,6 +176,7 @@ export class MarksEntry implements OnInit {
     const examId = this.examId();
     const section = this.sections().find(s => s.id === this.sectionId());
     if (examId === null || !section) return;
+    localStorage.setItem('marksPick', `${examId},${section.id}`);
 
     this.isLoadingSubjects.set(true);
     this.examService.getExamSubjects(examId, section.classLevelId ?? null).subscribe({
@@ -173,7 +191,7 @@ export class MarksEntry implements OnInit {
         }
         this.subjectOptions.set(options);
         this.isLoadingSubjects.set(false);
-        if (options.length === 1) this.onSubjectChange(options[0].subjectId);
+        if (options.length > 0) this.onSubjectChange(options[0].subjectId);
       },
       error: (err) => {
         this.isLoadingSubjects.set(false);
@@ -263,7 +281,7 @@ export class MarksEntry implements OnInit {
     }
   }
 
-  save(): void {
+  save(goNext = false): void {
     const sheet = this.sheet();
     const examId = this.examId();
     if (!sheet || examId === null) return;
@@ -295,6 +313,8 @@ export class MarksEntry implements OnInit {
           savedAbsent: r.absent,
         })));
         this.toast.show(`Saved marks for ${res?.saved ?? rows.length} student(s).`);
+        const next = this.nextSubject();
+        if (goNext && next) this.onSubjectChange(next.subjectId);
       },
       error: (err) => {
         this.isSaving.set(false);

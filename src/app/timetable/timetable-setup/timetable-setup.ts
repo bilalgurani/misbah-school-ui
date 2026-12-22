@@ -1,3 +1,4 @@
+import { concatMap, finalize, from } from 'rxjs';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -33,19 +34,7 @@ interface PeriodDraft {
 
 const KIND_LABELS: Record<PeriodKind, string> = { PERIOD: 'Period', BREAK: 'Break', LUNCH: 'Lunch', OTHER: 'Other' };
 
-// A sensible starting day; the admin edits the times to match the school.
-const QUICK_START: PeriodRequest[] = [
-  { name: 'Assembly', kind: 'OTHER', startTime: '08:30', endTime: '08:45', days: null },
-  { name: 'Period 1', kind: 'PERIOD', startTime: '08:45', endTime: '09:30', days: null },
-  { name: 'Period 2', kind: 'PERIOD', startTime: '09:30', endTime: '10:15', days: null },
-  { name: 'Short break', kind: 'BREAK', startTime: '10:15', endTime: '10:30', days: null },
-  { name: 'Period 3', kind: 'PERIOD', startTime: '10:30', endTime: '11:15', days: null },
-  { name: 'Period 4', kind: 'PERIOD', startTime: '11:15', endTime: '12:00', days: null },
-  { name: 'Lunch', kind: 'LUNCH', startTime: '12:00', endTime: '12:40', days: null },
-  { name: 'Period 5', kind: 'PERIOD', startTime: '12:40', endTime: '13:25', days: null },
-  { name: 'Period 6', kind: 'PERIOD', startTime: '13:25', endTime: '14:10', days: null },
-  { name: 'Period 7', kind: 'PERIOD', startTime: '14:10', endTime: '14:55', days: null },
-];
+const toTime = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 
 @Component({
   imports: [FormsModule, RouterLink, LoaderComponent, ConfirmDialogComponent],
@@ -81,10 +70,6 @@ export class TimetableSetup implements OnInit {
   mappingSectionId = signal<number | null>(null);
   mappings = signal<SubjectTeacher[]>([]);
   mappingsLoading = signal(false);
-  newSubjectId = signal<number | null>(null);
-  newTeacherId = signal<number | null>(null);
-  newPeriods = signal<number | null>(null);
-
   unmappedSubjects = computed(() => {
     const used = new Set(this.mappings().map(m => m.subjectId));
     return this.subjects().filter(s => !used.has(s.id));
@@ -249,17 +234,56 @@ export class TimetableSetup implements OnInit {
     });
   }
 
+  day = signal<{ scheduleId: number; start: string; count: number; minutes: number;
+    breakAfter: number; breakMinutes: number; lunchAfter: number; lunchMinutes: number } | null>(null);
+
+  readonly dayFields = [
+    ['count', 'Number of periods'], ['minutes', 'Minutes per period'],
+    ['breakAfter', 'Short break after period'], ['breakMinutes', 'Break minutes'],
+    ['lunchAfter', 'Lunch after period'], ['lunchMinutes', 'Lunch minutes'],
+  ] as const;
+
+  setDay(key: (typeof this.dayFields)[number][0], value: number): void {
+    this.day.update(d => d && { ...d, [key]: value });
+  }
+
   quickStart(s: Schedule): void {
+    this.day.set({ scheduleId: s.id, start: '08:45', count: 7, minutes: 45,
+      breakAfter: 2, breakMinutes: 15, lunchAfter: 4, lunchMinutes: 40 });
+  }
+
+  preview = computed<PeriodRequest[]>(() => {
+    const d = this.day();
+    if (!d || !d.start || !(d.count >= 1 && d.count <= 15) || !(d.minutes > 0)) return [];
+    let at = Number(d.start.slice(0, 2)) * 60 + Number(d.start.slice(3, 5));
+    const slots: PeriodRequest[] = [];
+    const add = (name: string, kind: PeriodKind, minutes: number) => {
+      slots.push({ name, kind, startTime: toTime(at), endTime: toTime(at + minutes), days: null });
+      at += minutes;
+    };
+    for (let i = 1; i <= d.count; i++) {
+      add(`Period ${i}`, 'PERIOD', d.minutes);
+      if (i === d.breakAfter && d.breakMinutes > 0) add('Short break', 'BREAK', d.breakMinutes);
+      if (i === d.lunchAfter && d.lunchMinutes > 0) add('Lunch', 'LUNCH', d.lunchMinutes);
+    }
+    return at < 24 * 60 ? slots : [];
+  });
+
+  createDay(): void {
+    const d = this.day();
+    const slots = this.preview();
+    if (!d || !slots.length) return;
     this.isSaving.set(true);
-    this.api.addPeriods(s.id, QUICK_START).subscribe({
+    this.api.addPeriods(d.scheduleId, slots).subscribe({
       next: () => {
         this.isSaving.set(false);
-        this.toast.show('Standard day added. Edit the times to match your school.');
+        this.day.set(null);
+        this.toast.show('School day added.');
         this.loadSchedules();
       },
       error: err => {
         this.isSaving.set(false);
-        this.toast.showError(err, 'Could not add the standard day');
+        this.toast.showError(err, 'Could not add the school day');
       },
     });
   }
@@ -288,9 +312,7 @@ export class TimetableSetup implements OnInit {
     const id = value ? Number(value) : null;
     this.mappingSectionId.set(id);
     this.mappings.set([]);
-    this.newSubjectId.set(null);
-    this.newTeacherId.set(null);
-    this.newPeriods.set(null);
+    this.picks.set({});
     if (id) this.loadMappings();
   }
 
@@ -310,16 +332,53 @@ export class TimetableSetup implements OnInit {
     });
   }
 
-  addMapping(): void {
+  picks = signal<Record<number, { teacherId?: number | null; periods?: number | null }>>({});
+
+  setPick(subjectId: number, change: { teacherId?: number | null; periods?: number | null }): void {
+    this.picks.update(p => ({ ...p, [subjectId]: { ...p[subjectId], ...change } }));
+  }
+
+  /** Saves every subject that has a teacher chosen. */
+  saveAll(): void {
     const sectionId = this.mappingSectionId();
-    if (!sectionId || !this.newSubjectId() || !this.newTeacherId()) {
-      this.toast.show('Choose a subject and a teacher.', 'error');
+    const chosen = this.unmappedSubjects().filter(s => this.picks()[s.id]?.teacherId);
+    if (!sectionId || !chosen.length) {
+      this.toast.show('Choose a teacher for at least one subject.', 'error');
       return;
     }
-    this.persistMapping(sectionId, this.newSubjectId()!, this.newTeacherId()!, this.newPeriods(), () => {
-      this.newSubjectId.set(null);
-      this.newTeacherId.set(null);
-      this.newPeriods.set(null);
+    this.saveMany(sectionId, chosen.map(s => ({
+      subjectId: s.id, teacherId: this.picks()[s.id].teacherId!, periodsPerWeek: this.picks()[s.id].periods || null,
+    })));
+  }
+
+  /** Adds another class's subjects and teachers; subjects already set here are kept. */
+  copyFrom(sourceId: number | null): void {
+    const sectionId = this.mappingSectionId();
+    if (!sectionId || !sourceId) return;
+    this.api.getSubjectTeachers(sourceId).subscribe({
+      next: list => {
+        const used = new Set(this.mappings().map(m => m.subjectId));
+        const rows = list.filter(m => !used.has(m.subjectId));
+        if (!rows.length) this.toast.show('Nothing new to copy from that class.', 'error');
+        else if (sectionId === this.mappingSectionId()) this.saveMany(sectionId, rows);
+      },
+      error: err => this.toast.showError(err, 'Could not copy'),
+    });
+  }
+
+  private saveMany(classSectionId: number, rows: { subjectId: number; teacherId: number; periodsPerWeek: number | null }[]): void {
+    this.isSaving.set(true);
+    from(rows).pipe(
+      concatMap(r => this.api.saveSubjectTeacher({
+        classSectionId, subjectId: r.subjectId, teacherId: r.teacherId, periodsPerWeek: r.periodsPerWeek,
+      })),
+      finalize(() => {
+        this.isSaving.set(false);
+        this.loadMappings();
+      }),
+    ).subscribe({
+      error: err => this.toast.showError(err, 'Some subjects could not be saved'),
+      complete: () => this.toast.show('Subjects saved.'),
     });
   }
 

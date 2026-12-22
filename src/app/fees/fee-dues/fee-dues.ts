@@ -1,13 +1,15 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
-import { FeeDueRow, FeeService, FeeSummary } from '../fee.service';
+import { ClassDue, FeeDueRow, FeeService, FeeSummary } from '../fee.service';
 import { MessagingService, NotificationConfig } from '../../messaging/messaging.service';
 import { AttendanceApiService } from '../../attendance/services/attendance-api.service';
 import { ClassSection } from '../../attendance/models/attendance.models';
 import { ToastService } from '../../shared/services/toast.service';
+import { PagerComponent } from '../../shared/component/pager.component';
 import { LoaderComponent } from '../../shared/component/loader.component';
 import { InrPipe } from '../utils/inr.pipe';
 import { FeeDuesCharts } from './fee-dues-charts';
@@ -16,7 +18,7 @@ import { todayIso } from '../../shared/utils/date.util';
 import { feeText, normalizePhone, smsLink, whatsappLink } from '../../messaging/utils/parent-message.util';
 
 @Component({
-  imports: [FormsModule, RouterLink, DatePipe, InrPipe, LoaderComponent, FeeDuesCharts],
+  imports: [FormsModule, RouterLink, DatePipe, InrPipe, LoaderComponent, FeeDuesCharts, PagerComponent],
   selector: 'app-fee-dues',
   styleUrl: './fee-dues.scss',
   templateUrl: './fee-dues.html',
@@ -38,15 +40,12 @@ export class FeeDues implements OnInit {
   overdueOnly = signal<boolean>(false);
   searchQuery = signal<string>('');
 
-  filteredDues = computed(() => {
-    const query = this.searchQuery().toLowerCase().trim();
-    if (!query) return this.dues();
-    return this.dues().filter(d =>
-      (d.name ?? '').toLowerCase().includes(query) ||
-      (d.fatherName ?? '').toLowerCase().includes(query) ||
-      (d.mobileNo ?? '').includes(query) ||
-      String(d.rollNo ?? '').toLowerCase().includes(query));
-  });
+  page = signal(1);
+  pageSize = signal(25);
+  total = signal(0);
+  classTotals = signal<ClassDue[]>([]);
+  private request?: Subscription;
+  private searchTimer?: ReturnType<typeof setTimeout>;
 
   // Free click-to-send links that open the user's own WhatsApp / SMS app with the message filled in.
   quickLinks = computed(() => {
@@ -82,32 +81,64 @@ export class FeeDues implements OnInit {
   }
 
   loadDues(): void {
+    this.request?.unsubscribe();
     this.isLoading.set(true);
-    this.feeService.getDues(this.classSectionId(), this.overdueOnly()).subscribe({
+    this.request = this.feeService.getDuesPage(this.classSectionId(), this.overdueOnly(),
+      this.searchQuery().trim(), this.page() - 1, this.pageSize()).subscribe({
       next: (data) => {
-        this.dues.set(data);
+        this.dues.set(data.items);
+        this.total.set(data.total);
+        this.classTotals.set(data.classTotals);
         this.isLoading.set(false);
       },
       error: (err) => {
         this.dues.set([]);
+        this.total.set(0);
+        this.classTotals.set([]);
         this.isLoading.set(false);
         this.toast.showError(err, 'Failed to load fee dues');
       },
     });
   }
 
+  goTo(page: number): void {
+    this.page.set(page);
+    this.loadDues();
+  }
+
+  setPageSize(size: number): void {
+    this.pageSize.set(size);
+    this.goTo(1);
+  }
+
+  onSearch(value: string): void {
+    this.searchQuery.set(value);
+    clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => this.goTo(1), 300);
+  }
+
   onSectionChange(value: number | null): void {
     this.classSectionId.set(value ? Number(value) : null);
-    this.loadDues();
+    this.goTo(1);
   }
 
   onOverdueChange(value: boolean): void {
     this.overdueOnly.set(value);
-    this.loadDues();
+    this.goTo(1);
   }
 
+  /** Exports every matching student, not only the page on screen. */
   exportCsv(): void {
-    const rows = this.filteredDues();
+    this.feeService.getDues(this.classSectionId(), this.overdueOnly()).subscribe({
+      next: all => this.downloadRows(all),
+      error: err => this.toast.showError(err, 'Failed to export dues'),
+    });
+  }
+
+  private downloadRows(all: FeeDueRow[]): void {
+    const query = this.searchQuery().toLowerCase().trim();
+    const rows = all.filter(d => !query || [d.name, d.fatherName, d.mobileNo, d.rollNo]
+      .some(v => String(v ?? '').toLowerCase().includes(query)));
     if (rows.length === 0) {
       this.toast.show('No dues to export.', 'error');
       return;

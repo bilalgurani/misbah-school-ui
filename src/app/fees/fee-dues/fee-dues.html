@@ -16,7 +16,7 @@
     </div>
   }
 
-  <app-fee-dues-charts [dues]="filteredDues()" [loading]="isLoading()" />
+  <app-fee-dues-charts [dues]="classTotals()" [loading]="isLoading()" />
 
   <div class="card">
     <div class="toolbar">
@@ -33,7 +33,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
         </svg>
-        <input type="text" [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)"
+        <input type="text" [ngModel]="searchQuery()" (ngModelChange)="onSearch($event)"
           placeholder="Search name, roll, parent, mobile..." aria-label="Search dues">
       </div>
       <label class="check-row">
@@ -64,7 +64,7 @@
             </tr>
           </thead>
           <tbody>
-            @for (d of filteredDues(); track d.studentId) {
+            @for (d of dues(); track d.studentId) {
               <tr>
                 <td data-label="Roll No"><span class="badge">{{ d.rollNo ?? '-' }}</span></td>
                 <td data-label="Student" class="fw-medium">
@@ -109,6 +109,8 @@
           </tbody>
         </table>
       </div>
+      <app-pager [total]="total()" [page]="page()" [pageSize]="pageSize()" [pageSizes]="[10, 25, 50, 100]"
+        (pageChange)="goTo($event)" (pageSizeChange)="setPageSize($event)" />
     }
   </div>
 </div>

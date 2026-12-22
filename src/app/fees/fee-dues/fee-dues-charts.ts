@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import type { ChartConfiguration } from 'chart.js';
-import { CollectionTrendPoint, FeeDueRow, FeeService } from '../fee.service';
+import { CollectionTrendPoint, ClassDue, FeeService } from '../fee.service';
 import { CHART_COLORS } from '../../shared/component/chart.component';
 import { ChartCardComponent, INR_TICKS } from '../../shared/component/chart-card.component';
 
@@ -21,7 +21,7 @@ function monthLabel(month: string): string {
 export class FeeDuesCharts implements OnInit {
   private feeService = inject(FeeService);
 
-  dues = input.required<FeeDueRow[]>();
+  dues = input.required<ClassDue[]>();
   loading = input(false);
 
   trend = signal<CollectionTrendPoint[]>([]);

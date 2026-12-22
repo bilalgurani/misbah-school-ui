@@ -38,7 +38,7 @@
 
             @if (s.periods.length === 0) {
               <p class="empty">No periods yet.</p>
-              <button type="button" class="btn-secondary btn-sm" [disabled]="isSaving()" (click)="quickStart(s)">Add a standard day to start with</button>
+              <button type="button" class="btn-secondary btn-sm" [disabled]="isSaving()" (click)="quickStart(s)">Set up the school day</button>
             } @else {
               <div class="table-responsive">
                 <table class="data-table slots">
@@ -154,32 +154,31 @@
             </table>
           </div>
 
-          <div class="add-row">
-            <div class="form-group">
-              <label for="new-subject">Subject</label>
-              <select id="new-subject" class="form-input" [ngModel]="newSubjectId()" (ngModelChange)="newSubjectId.set($event)">
-                <option [ngValue]="null">Choose</option>
-                @for (s of unmappedSubjects(); track s.id) {
-                  <option [ngValue]="s.id">{{ s.name }}</option>
-                }
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="new-teacher">Teacher</label>
-              <select id="new-teacher" class="form-input" [ngModel]="newTeacherId()" (ngModelChange)="newTeacherId.set($event)">
-                <option [ngValue]="null">Choose</option>
-                @for (t of teachers(); track t.id) {
-                  <option [ngValue]="t.id">{{ t.name }}</option>
-                }
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="new-ppw">Periods / week</label>
-              <input id="new-ppw" type="number" min="1" max="60" class="form-input" [ngModel]="newPeriods()"
-                (ngModelChange)="newPeriods.set($event || null)" placeholder="Optional">
-            </div>
-            <button type="button" class="btn-primary" (click)="addMapping()">Add</button>
+          <div class="form-group narrow">
+            <label for="copy-from">Copy subjects and teachers from</label>
+            <select id="copy-from" #copy class="form-input" [disabled]="isSaving()" (change)="copyFrom(+copy.value); copy.value = ''">
+              <option value="">Choose a class</option>
+              @for (c of sections(); track c.id) {
+                @if (c.id !== mappingSectionId()) { <option [value]="c.id">{{ c.displayName }}</option> }
+              }
+            </select>
           </div>
+          @for (s of unmappedSubjects(); track s.id) {
+            <div class="add-row">
+              <strong>{{ s.name }}</strong>
+              <select class="form-input" [attr.aria-label]="'Teacher for ' + s.name" [ngModel]="picks()[s.id]?.teacherId ?? null"
+                (ngModelChange)="setPick(s.id, { teacherId: $event })">
+                <option [ngValue]="null">Teacher</option>
+                @for (t of teachers(); track t.id) { <option [ngValue]="t.id">{{ t.name }}</option> }
+              </select>
+              <input type="number" min="1" max="60" class="form-input" placeholder="Periods / week"
+                [attr.aria-label]="'Periods per week for ' + s.name" [ngModel]="picks()[s.id]?.periods ?? null"
+                (ngModelChange)="setPick(s.id, { periods: $event })">
+            </div>
+          }
+          @if (unmappedSubjects().length) {
+            <button type="button" class="btn-primary" (click)="saveAll()" [disabled]="isSaving()">Save all chosen</button>
+          }
           @if (unmappedSubjects().length === 0 && subjects().length === 0) {
             <p class="hint">No subjects exist yet. Add them in <a routerLink="/exams/setup">Exams &amp; Subjects</a>.</p>
           }
@@ -276,4 +275,32 @@
 @if (confirm(); as c) {
   <app-confirm-dialog title="Please confirm" [message]="c.message" confirmLabel="Yes, continue"
     (confirmed)="runConfirm()" (cancelled)="confirm.set(null)"></app-confirm-dialog>
+}
+
+@if (day(); as d) {
+  <div class="modal-backdrop" (click)="day.set(null)">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-label="Set up the school day" (click)="$event.stopPropagation()">
+      <div class="modal-header"><h3>Set up the school day</h3></div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="day-start">First period starts</label>
+          <input id="day-start" type="time" class="form-input" [ngModel]="d.start" (ngModelChange)="day.set({ ...d, start: $event })">
+        </div>
+        @for (field of dayFields; track field[0]) {
+          <div class="form-group">
+            <label [for]="'day-' + field[0]">{{ field[1] }}</label>
+            <input [id]="'day-' + field[0]" type="number" min="0" class="form-input" [ngModel]="d[field[0]]"
+              (ngModelChange)="setDay(field[0], +$event)">
+          </div>
+        }
+        @for (p of preview(); track p.name) {
+          <div>{{ p.startTime }} to {{ p.endTime }}: {{ p.name }}</div>
+        } @empty { <p class="hint">Check the values above.</p> }
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" (click)="day.set(null)">Cancel</button>
+        <button type="button" class="btn-primary" (click)="createDay()" [disabled]="isSaving() || !preview().length">Create these slots</button>
+      </div>
+    </div>
+  </div>
 }

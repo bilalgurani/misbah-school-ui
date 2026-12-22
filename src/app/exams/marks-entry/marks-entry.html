@@ -45,17 +45,16 @@
           }
         </select>
       </div>
-      <div class="form-group filter">
-        <label for="me-subject">Subject</label>
-        <select id="me-subject" class="form-input" [ngModel]="subjectId()" (ngModelChange)="onSubjectChange($event)"
-          [disabled]="locked() || isLoadingSubjects() || subjectOptions().length === 0">
-          <option [ngValue]="null">Select subject</option>
-          @for (s of subjectOptions(); track s.subjectId) {
-            <option [ngValue]="s.subjectId">{{ s.name }}</option>
-          }
-        </select>
-      </div>
     </div>
+    @if (subjectOptions().length) {
+      <div class="subject-chips" role="group" aria-label="Subject">
+        @for (o of subjectOptions(); track o.subjectId) {
+          <button type="button" [class]="o.subjectId === subjectId() ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'"
+            [attr.aria-pressed]="o.subjectId === subjectId()" [disabled]="locked()"
+            (click)="onSubjectChange(o.subjectId)">{{ o.name }}</button>
+        }
+      </div>
+    }
     @if (!isLoadingMeta() && exams().length === 0) {
       <div class="empty-block">No exams found for this academic year. Create one in Exam Setup.</div>
     }
@@ -151,6 +150,11 @@
           [disabled]="isSaving() || !dirty() || rows().length === 0">
           {{ isSaving() ? 'Saving...' : 'Save marks' }}
         </button>
+        @if (nextSubject(); as next) {
+          <button type="button" class="btn-primary" (click)="save(true)" [disabled]="isSaving() || !dirty()">
+            Save and open {{ next.name }}
+          </button>
+        }
       </div>
     </div>
   } @else if (sectionId() !== null && examId() !== null && subjectOptions().length === 0) {

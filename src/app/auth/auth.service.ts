@@ -133,7 +133,12 @@ private scheduleAutoLogout(token: string): void {
     const payload = JSON.parse(atob(token.split('.')[1]));
     const msUntilExpiry = payload.exp * 1000 - Date.now();
     if (msUntilExpiry > 0) {
-      this.logoutTimer = setTimeout(() => this.forceLocalLogout(), msUntilExpiry);
+      this.logoutTimer = setTimeout(() => {
+        // Another tab may have renewed the shared token since this timer was set.
+        const latest = localStorage.getItem('token');
+        if (latest && !this.isTokenExpired(latest)) this.scheduleAutoLogout(latest);
+        else this.forceLocalLogout();
+      }, msUntilExpiry);
     }
   } catch { /* ignore malformed token */ }
 }
@@ -152,7 +157,13 @@ private trackActivity(): void {
   if (this.activityTracked) return;
   this.activityTracked = true;
 
-  const markActive = () => { this.lastActivity = Date.now(); };
+  // Shared between tabs, so working in one tab keeps the session alive for all of them.
+  const markActive = () => {
+    const now = Date.now();
+    if (now - this.lastActivity < 5000) return;
+    this.lastActivity = now;
+    localStorage.setItem('lastActivity', String(now));
+  };
   for (const event of ['click', 'keydown', 'touchstart', 'scroll', 'mousemove']) {
     document.addEventListener(event, markActive, { passive: true });
   }
@@ -170,7 +181,7 @@ private refreshIfActive(): void {
     return;
   }
 
-  const isActive = Date.now() - this.lastActivity < SessionTiming.ACTIVE_WINDOW_MS;
+  const isActive = Date.now() - Math.max(this.lastActivity, Number(localStorage.getItem('lastActivity'))) < SessionTiming.ACTIVE_WINDOW_MS;
   if (this.isRefreshing || !isActive || msUntilExpiry > SessionTiming.REFRESH_BEFORE_EXPIRY_MS) return;
 
   this.isRefreshing = true;

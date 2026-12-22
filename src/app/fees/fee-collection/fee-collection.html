@@ -8,6 +8,12 @@
 
   <div class="card search-card">
     <div class="toolbar">
+      <select class="form-input class-pick" aria-label="Class" [ngModel]="classId()" (ngModelChange)="selectClass($event)">
+        <option [ngValue]="null">All classes</option>
+        @for (c of classSections(); track c.id) {
+          <option [ngValue]="c.id">Class {{ c.displayName }}</option>
+        }
+      </select>
       <div class="search-wrap">
         <div class="search-box">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -34,6 +40,17 @@
       </div>
     </div>
   </div>
+
+  @if (classId()) {
+    <div class="card class-list">
+      @for (s of classStudents(); track s.id) {
+        <button type="button" [class]="details()?.studentId === s.id ? 'btn-primary' : 'btn-secondary'" (click)="selectStudent(s)">
+          <span>{{ s.rollNo ?? '-' }}. {{ s.name }}</span>
+          @if (balances().get(s.id); as due) { <small>{{ due | inr }} due</small> }
+        </button>
+      } @empty { <span class="text-muted">No students to show.</span> }
+    </div>
+  }
 
   @if (isLoading()) {
     <div class="card">

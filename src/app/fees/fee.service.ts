@@ -160,6 +160,8 @@ export interface FeeDueRow {
   studentStatus: string | null;
 }
 
+export type ClassDue = Pick<FeeDueRow, 'className' | 'balance' | 'overdueAmount'>;
+
 export interface FeeSummary {
   totalAmount: number;
   totalCollected: number;
@@ -217,6 +219,12 @@ export class FeeService {
     let params = new HttpParams().set('overdueOnly', overdueOnly);
     if (classSectionId) params = params.set('classSectionId', classSectionId);
     return this.http.get<FeeDueRow[]>(`${this.baseUrl}/dues`, { params });
+  }
+
+  getDuesPage(classSectionId: number | null, overdueOnly: boolean, search: string, page: number, size: number) {
+    let params = new HttpParams().set('overdueOnly', overdueOnly).set('search', search).set('page', page).set('size', size);
+    if (classSectionId) params = params.set('classSectionId', classSectionId);
+    return this.http.get<{ items: FeeDueRow[]; total: number; classTotals: ClassDue[] }>(`${this.baseUrl}/dues/page`, { params });
   }
 
   getSummary(): Observable<FeeSummary> {
